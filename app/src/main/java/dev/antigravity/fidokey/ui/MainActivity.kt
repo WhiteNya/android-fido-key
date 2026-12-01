@@ -10,20 +10,29 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Refresh
@@ -34,26 +43,23 @@ import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -69,6 +75,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import dev.antigravity.fidokey.FidoApplication
 import dev.antigravity.fidokey.protocol.AuditEvent
@@ -80,24 +87,32 @@ import dev.antigravity.fidokey.transport.usb.UsbFidoService
 import dev.antigravity.fidokey.transport.usb.UsbGadgetController
 import dev.antigravity.fidokey.transport.usb.UsbServiceState
 import dev.antigravity.fidokey.vault.BackupManager
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     private val cardEmulationOnlyActive = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         val app = application as FidoApplication
         setContent {
-            val dark = isSystemInDarkTheme()
+            val appearance by app.appearanceSettings.configFlow.collectAsState()
             val cardOnly by cardEmulationOnlyActive
-            MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-                FidoKeyApp(app, cardEmulationOnlyActive = cardOnly)
+            FidoTheme(uiStyle = appearance.uiStyle) {
+                FidoKeyApp(
+                    app = app,
+                    appearance = appearance,
+                    cardEmulationOnlyActive = cardOnly,
+                )
             }
         }
     }
@@ -156,11 +171,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun FidoKeyApp(
     app: FidoApplication,
+    appearance: AppearanceConfig,
     cardEmulationOnlyActive: Boolean,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val hazeState = remember { HazeState() }
 
     val usbState by UsbFidoService.stateFlow.collectAsState()
     val usbError by UsbFidoService.lastErrorFlow.collectAsState()
@@ -168,8 +185,11 @@ private fun FidoKeyApp(
     val pinState by app.store.pinStateFlow.collectAsState()
     val auditEvents by app.store.auditFlow.collectAsState()
     val nfcAutoApprove by app.approvalCoordinator.nfcAutoApproveFlow.collectAsState()
+    val usbAutoApprove by app.approvalCoordinator.usbAutoApproveFlow.collectAsState()
+    val feedbackConfig by app.feedbackSettings.configFlow.collectAsState()
 
     var selectedTab by remember { mutableIntStateOf(0) }
+    var showAboutScreen by remember { mutableStateOf(false) }
     var diagnostics by remember { mutableStateOf<GadgetDiagnostics?>(null) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -191,102 +211,168 @@ private fun FidoKeyApp(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("FIDO2 實體安全金鑰") },
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = { Icon(Icons.Default.Security, contentDescription = null) },
-                    label = { Text("狀態") },
+    if (showAboutScreen) {
+        AboutScreen(onBack = { showAboutScreen = false })
+        return
+    }
+
+    val navTabs = listOf(
+        NavTabItem("狀態", Icons.Default.Security),
+        NavTabItem("金鑰 (${credentials.size})", Icons.Default.Key),
+        NavTabItem("設定", Icons.Default.Settings),
+    )
+
+    val bottomPadding = if (appearance.liquidGlassNav) 114.dp else 16.dp
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .haze(state = hazeState),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                if (appearance.uiStyle == UiStyle.MIUIX) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                    ) {
+                        Text(
+                            text = when (selectedTab) {
+                                0 -> "FIDO2 金鑰"
+                                1 -> "Passkeys (${credentials.size})"
+                                else -> "設定"
+                            },
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                } else {
+                    TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.background,
+                        ),
+                        title = { Text("FIDO2 實體安全金鑰") },
+                    )
+                }
+            },
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.padding(bottom = if (appearance.liquidGlassNav) 92.dp else 0.dp),
                 )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Default.Key, contentDescription = null) },
-                    label = { Text("金鑰 (${credentials.size})") },
+            },
+            bottomBar = {
+                if (!appearance.liquidGlassNav) {
+                    FidoBottomNavigation(
+                        tabs = navTabs,
+                        selectedIndex = selectedTab,
+                        onSelect = { selectedTab = it },
+                        liquidGlass = false,
+                        hazeState = hazeState,
+                    )
+                }
+            },
+        ) { padding ->
+            when (selectedTab) {
+                0 -> StatusTab(
+                    modifier = Modifier.padding(padding),
+                    bottomSpace = bottomPadding,
+                    usbState = usbState,
+                    usbError = usbError,
+                    cardEmulationOnlyActive = cardEmulationOnlyActive,
+                    diagnostics = diagnostics,
+                    auditEvents = auditEvents,
+                    onToggleUsb = { enable ->
+                        if (enable) UsbFidoService.start(context) else UsbFidoService.stop(context)
+                    },
+                    onRefreshDiagnostics = {
+                        scope.launch {
+                            diagnostics = withContext(Dispatchers.IO) {
+                                UsbGadgetController(context).checkRootAndHidSupport()
+                            }
+                        }
+                    },
                 )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    label = { Text("設定") },
+
+                1 -> PasskeysTab(
+                    modifier = Modifier.padding(padding),
+                    bottomSpace = bottomPadding,
+                    credentials = credentials,
+                    onDelete = { record ->
+                        app.store.deleteCredential(record.credentialId)
+                        scope.launch { snackbarHostState.showSnackbar("已刪除 ${record.rpId} 的金鑰") }
+                    },
+                )
+
+                2 -> SettingsTab(
+                    modifier = Modifier.padding(padding),
+                    bottomSpace = bottomPadding,
+                    pinState = pinState,
+                    nfcAutoApprove = nfcAutoApprove,
+                    usbAutoApprove = usbAutoApprove,
+                    feedbackConfig = feedbackConfig,
+                    appearance = appearance,
+                    onToggleNfcAutoApprove = { enabled ->
+                        app.approvalCoordinator.setNfcAutoApprove(enabled)
+                    },
+                    onToggleUsbAutoApprove = { enabled ->
+                        app.approvalCoordinator.setUsbAutoApprove(enabled)
+                    },
+                    onUpdateFeedback = { transform ->
+                        app.feedbackSettings.update(transform)
+                    },
+                    onTestFeedback = { config ->
+                        FeedbackPlayer.play(context, config)
+                    },
+                    onUpdateAppearance = { transform ->
+                        app.appearanceSettings.update(transform)
+                    },
+                    onOpenAbout = { showAboutScreen = true },
+                    onSetPin = { newPin ->
+                        runCatching {
+                            app.pinHandler.setLocalPin(newPin)
+                        }.onSuccess {
+                            scope.launch { snackbarHostState.showSnackbar("已更新 FIDO2 PIN 碼") }
+                        }.onFailure {
+                            scope.launch { snackbarHostState.showSnackbar("PIN 必須為 4～63 個字元") }
+                        }
+                    },
+                    onClearPin = {
+                        app.pinHandler.clearLocalPin()
+                        scope.launch { snackbarHostState.showSnackbar("已清除 FIDO2 PIN 碼") }
+                    },
+                    onExportBackup = { password ->
+                        BackupManager.exportBackup(app.store.exportSnapshot(), password.toCharArray())
+                    },
+                    onImportBackup = { bytes, password ->
+                        val snapshot = BackupManager.importBackup(bytes, password.toCharArray())
+                        app.store.importSnapshot(snapshot)
+                        app.pinHandler.resetSession()
+                        snapshot.credentials.size
+                    },
+                    onResetVault = {
+                        app.store.resetAll()
+                        app.pinHandler.resetSession()
+                        scope.launch { snackbarHostState.showSnackbar("已重設所有 Passkeys 與 PIN") }
+                    },
+                    onMessage = { msg ->
+                        scope.launch { snackbarHostState.showSnackbar(msg) }
+                    },
                 )
             }
-        },
-    ) { padding ->
-        when (selectedTab) {
-            0 -> StatusTab(
-                modifier = Modifier.padding(padding),
-                usbState = usbState,
-                usbError = usbError,
-                cardEmulationOnlyActive = cardEmulationOnlyActive,
-                diagnostics = diagnostics,
-                auditEvents = auditEvents,
-                onToggleUsb = { enable ->
-                    if (enable) UsbFidoService.start(context) else UsbFidoService.stop(context)
-                },
-                onRefreshDiagnostics = {
-                    scope.launch {
-                        diagnostics = withContext(Dispatchers.IO) {
-                            UsbGadgetController(context).checkRootAndHidSupport()
-                        }
-                    }
-                },
-            )
+        }
 
-            1 -> PasskeysTab(
-                modifier = Modifier.padding(padding),
-                credentials = credentials,
-                onDelete = { record ->
-                    app.store.deleteCredential(record.credentialId)
-                    scope.launch { snackbarHostState.showSnackbar("已刪除 ${record.rpId} 的金鑰") }
-                },
-            )
-
-            2 -> SettingsTab(
-                modifier = Modifier.padding(padding),
-                pinState = pinState,
-                nfcAutoApprove = nfcAutoApprove,
-                onToggleNfcAutoApprove = { enabled ->
-                    app.approvalCoordinator.setNfcAutoApprove(enabled)
-                },
-                onSetPin = { newPin ->
-                    runCatching {
-                        app.pinHandler.setLocalPin(newPin)
-                    }.onSuccess {
-                        scope.launch { snackbarHostState.showSnackbar("已更新 FIDO2 PIN 碼") }
-                    }.onFailure {
-                        scope.launch { snackbarHostState.showSnackbar("PIN 必須為 4～63 個字元") }
-                    }
-                },
-                onClearPin = {
-                    app.pinHandler.clearLocalPin()
-                    scope.launch { snackbarHostState.showSnackbar("已清除 FIDO2 PIN 碼") }
-                },
-                onExportBackup = { password ->
-                    BackupManager.exportBackup(app.store.exportSnapshot(), password.toCharArray())
-                },
-                onImportBackup = { bytes, password ->
-                    val snapshot = BackupManager.importBackup(bytes, password.toCharArray())
-                    app.store.importSnapshot(snapshot)
-                    app.pinHandler.resetSession()
-                    snapshot.credentials.size
-                },
-                onResetVault = {
-                    app.store.resetAll()
-                    app.pinHandler.resetSession()
-                    scope.launch { snackbarHostState.showSnackbar("已重設所有 Passkeys 與 PIN") }
-                },
-                onMessage = { msg ->
-                    scope.launch { snackbarHostState.showSnackbar(msg) }
-                },
+        if (appearance.liquidGlassNav) {
+            FidoBottomNavigation(
+                tabs = navTabs,
+                selectedIndex = selectedTab,
+                onSelect = { selectedTab = it },
+                liquidGlass = true,
+                hazeState = hazeState,
+                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }
@@ -295,6 +381,7 @@ private fun FidoKeyApp(
 @Composable
 private fun StatusTab(
     modifier: Modifier,
+    bottomSpace: androidx.compose.ui.unit.Dp,
     usbState: UsbServiceState,
     usbError: String?,
     cardEmulationOnlyActive: Boolean,
@@ -320,21 +407,14 @@ private fun StatusTab(
     val isUsbActive = usbState is UsbServiceState.Running || usbState is UsbServiceState.Starting
 
     LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomSpace),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Card(
+            FidoCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (usbState is UsbServiceState.Running) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                ),
+                highlighted = usbState is UsbServiceState.Running,
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -342,9 +422,12 @@ private fun StatusTab(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.weight(1f).padding(end = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Icon(Icons.Default.Usb, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(10.dp))
                             Column {
                                 Text("USB-C FIDO2 金鑰模式", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Text(
@@ -376,7 +459,7 @@ private fun StatusTab(
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            FidoCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -411,7 +494,7 @@ private fun StatusTab(
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            FidoCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -446,22 +529,22 @@ private fun StatusTab(
         } else {
             items(auditEvents.take(20)) { ev ->
                 val fmt = remember { SimpleDateFormat("MM/dd HH:mm:ss", Locale.getDefault()) }
-                Card(modifier = Modifier.fillMaxWidth()) {
+                FidoCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("${ev.action} · ${ev.rpId}", fontWeight = FontWeight.Medium)
                             if (ev.detail.isNotBlank()) {
-                                Text(ev.detail, style = MaterialTheme.typography.bodySmall)
+                                Text(ev.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(ev.transport.name, style = MaterialTheme.typography.labelSmall)
-                            Text(fmt.format(Date(ev.timestampEpochMs)), style = MaterialTheme.typography.labelSmall)
+                            Text(fmt.format(Date(ev.timestampEpochMs)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -473,6 +556,7 @@ private fun StatusTab(
 @Composable
 private fun PasskeysTab(
     modifier: Modifier,
+    bottomSpace: androidx.compose.ui.unit.Dp,
     credentials: List<CredentialRecord>,
     onDelete: (CredentialRecord) -> Unit,
 ) {
@@ -493,7 +577,7 @@ private fun PasskeysTab(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .padding(horizontal = 16.dp),
     ) {
         OutlinedTextField(
             value = query,
@@ -512,9 +596,12 @@ private fun PasskeysTab(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = bottomSpace),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 items(filtered, key = { it.credentialId.contentHashCode() }) { cred ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    FidoCard(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -528,10 +615,12 @@ private fun PasskeysTab(
                                 Text(
                                     "${if (cred.discoverable) "Passkey (Resident)" else "Non-resident / U2F"} · 簽章 ${cred.signCount} 次",
                                     style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
                                     "建立：${fmt.format(Date(cred.createdAtEpochMs))}",
                                     style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             IconButton(onClick = { pendingDelete = cred }) {
@@ -564,12 +653,22 @@ private fun PasskeysTab(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsTab(
     modifier: Modifier,
+    bottomSpace: androidx.compose.ui.unit.Dp,
     pinState: PinState,
     nfcAutoApprove: Boolean,
+    usbAutoApprove: Boolean,
+    feedbackConfig: FeedbackConfig,
+    appearance: AppearanceConfig,
     onToggleNfcAutoApprove: (Boolean) -> Unit,
+    onToggleUsbAutoApprove: (Boolean) -> Unit,
+    onUpdateFeedback: ((FeedbackConfig) -> FeedbackConfig) -> Unit,
+    onTestFeedback: (FeedbackConfig) -> Unit,
+    onUpdateAppearance: ((AppearanceConfig) -> AppearanceConfig) -> Unit,
+    onOpenAbout: () -> Unit,
     onSetPin: (String) -> Unit,
     onClearPin: () -> Unit,
     onExportBackup: suspend (String) -> ByteArray,
@@ -627,24 +726,27 @@ private fun SettingsTab(
     }
 
     LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomSpace),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // 1. Verification Mode Card (NFC + USB-C auto-approve)
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FidoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("驗證確認方式", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text("NFC 靠卡即確認（推薦）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("NFC 靠卡即確認（推薦）", fontWeight = FontWeight.Medium)
                             Text(
-                                "點亮螢幕時靠卡直接通過並響鈴震動提示（鎖屏畫面也可用），避免彈出指紋視窗時 iPhone NFC 感應逾時。",
+                                "點亮螢幕時靠卡直接通過並響鈴震動提示（鎖屏可用），避免 iPhone NFC 感應逾時。",
                                 style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Switch(
@@ -652,20 +754,157 @@ private fun SettingsTab(
                             onCheckedChange = onToggleNfcAutoApprove,
                         )
                     }
-                    OutlinedButton(onClick = { FeedbackPlayer.playSuccess(context) }) {
-                        Text("測試音效與震動")
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text("USB-C 免生物辨識確認", fontWeight = FontWeight.Medium)
+                            Text(
+                                "開啟後即使手機鎖屏或黑屏，插上電腦就能直接通過驗證（建議搭配設定 FIDO2 PIN 碼）。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = usbAutoApprove,
+                            onCheckedChange = onToggleUsbAutoApprove,
+                        )
                     }
                 }
             }
         }
 
+        // 2. Dedicated Sound & Haptics Feedback Card
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            FidoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("音效與震動回饋", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+                    Text("提示音預設", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        SoundPreset.entries.forEach { preset ->
+                            FilterChip(
+                                selected = feedbackConfig.soundPreset == preset,
+                                onClick = {
+                                    onUpdateFeedback { it.copy(soundPreset = preset) }
+                                },
+                                label = { Text(preset.label) },
+                            )
+                        }
+                    }
+                    Text(
+                        feedbackConfig.soundPreset.desc,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("提示音量（媒體音軌）", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            "${(feedbackConfig.soundVolume * 100).roundToInt()}%",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    Slider(
+                        value = feedbackConfig.soundVolume,
+                        onValueChange = { v -> onUpdateFeedback { it.copy(soundVolume = v) } },
+                        enabled = feedbackConfig.soundPreset != SoundPreset.SILENT,
+                    )
+
+                    Text("線性馬達震動強度", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        HapticStrength.entries.forEach { level ->
+                            FilterChip(
+                                selected = feedbackConfig.hapticStrength == level,
+                                onClick = {
+                                    onUpdateFeedback { it.copy(hapticStrength = level) }
+                                },
+                                label = { Text(level.label) },
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = { onTestFeedback(feedbackConfig) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("立即測試音效與震動")
+                    }
+                }
+            }
+        }
+
+        // 3. Appearance & UI Theme Card (Miuix / Material 3 + Liquid Glass Nav)
+        item {
+            FidoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("外觀與介面風格", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        UiStyle.entries.forEach { styleItem ->
+                            FilterChip(
+                                selected = appearance.uiStyle == styleItem,
+                                onClick = { onUpdateAppearance { it.copy(uiStyle = styleItem) } },
+                                label = { Text(styleItem.label) },
+                            )
+                        }
+                    }
+                    Text(
+                        appearance.uiStyle.desc,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text("液態玻璃懸浮導覽列", fontWeight = FontWeight.Medium)
+                            Text(
+                                "使用即時 GPU 背景模糊與玻璃高光膠囊顯示底部導覽列。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = appearance.liquidGlassNav,
+                            onCheckedChange = { enabled ->
+                                onUpdateAppearance { it.copy(liquidGlassNav = enabled) }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        // 4. FIDO2 PIN
+        item {
+            FidoCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("FIDO2 PIN 碼", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        if (pinState.isPinSet) "已設定 PIN（剩餘錯誤次數：${pinState.pinRetries}）" else "尚未設定 PIN（部分網站要求設定 PIN 才能建立 Passkey）",
+                        if (pinState.isPinSet) "已設定 PIN（剩餘錯誤次數：${pinState.pinRetries}）" else "尚未設定 PIN（部分網站或鎖屏免指紋時強烈建議設定 PIN）",
                         style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { showPinDialog = true }) {
@@ -681,13 +920,15 @@ private fun SettingsTab(
             }
         }
 
+        // 5. Encrypted Backup & Restore
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            FidoCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("加密備份與換機還原", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
                         "使用 PBKDF2-HMAC-SHA256 + AES-256-GCM 匯出完整 Passkey 與 PIN 備份檔，可在其他手機還原。",
                         style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { showExportDialog = true }) {
@@ -701,8 +942,43 @@ private fun SettingsTab(
             }
         }
 
+        // 6. About Page Entry
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            FidoCard(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onOpenAbout,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Info, contentDescription = null)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("關於本應用", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                "開發署名（Nya White & AI）、GitHub 與 Telegram",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        // 7. Danger Zone
+        item {
+            FidoCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("危險操作", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Button(

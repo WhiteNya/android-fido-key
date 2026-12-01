@@ -29,6 +29,11 @@ class UserPresenceCoordinator(private val context: Context) : UserPresenceVerifi
     )
     val nfcAutoApproveFlow: StateFlow<Boolean> = _nfcAutoApproveFlow.asStateFlow()
 
+    private val _usbAutoApproveFlow = MutableStateFlow(
+        prefs.getBoolean(KEY_USB_AUTO_APPROVE, false),
+    )
+    val usbAutoApproveFlow: StateFlow<Boolean> = _usbAutoApproveFlow.asStateFlow()
+
     data class PendingSession(
         val id: String,
         val request: ApprovalRequest,
@@ -48,13 +53,15 @@ class UserPresenceCoordinator(private val context: Context) : UserPresenceVerifi
         _nfcAutoApproveFlow.value = enabled
     }
 
+    fun setUsbAutoApprove(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_USB_AUTO_APPROVE, enabled).apply()
+        _usbAutoApproveFlow.value = enabled
+    }
+
     override suspend fun requestApproval(request: ApprovalRequest): Boolean = queueMutex.withLock {
-        // On NFC, tapping an already-unlocked phone (requireDeviceUnlock="true") acts as physical UP;
-        // waiting for a BiometricPrompt dialog causes iOS's short NFC RF window to expire.
-        if (request.transport == TransportType.NFC &&
-            _nfcAutoApproveFlow.value &&
-            request.action != ApprovalAction.RESET
-        ) {
+        val autoApproveNfc = request.transport == TransportType.NFC && _nfcAutoApproveFlow.value
+        val autoApproveUsb = request.transport == TransportType.USB && _usbAutoApproveFlow.value
+        if (request.action != ApprovalAction.RESET && (autoApproveNfc || autoApproveUsb)) {
             FeedbackPlayer.playSuccess(context)
             return@withLock true
         }
@@ -149,5 +156,6 @@ class UserPresenceCoordinator(private val context: Context) : UserPresenceVerifi
         private const val NOTIFICATION_ID = 2001
         private const val PREFS_NAME = "fidokey_prefs"
         private const val KEY_NFC_AUTO_APPROVE = "nfc_auto_approve"
+        private const val KEY_USB_AUTO_APPROVE = "usb_auto_approve"
     }
 }
