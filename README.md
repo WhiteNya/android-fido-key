@@ -32,16 +32,19 @@ Turn an Android phone into a **daily-use USB-C + NFC FIDO2 / Passkey + U2F hardw
 - **Encrypted Vault & Portable Backups**
   - Local `vault.enc` encrypted with **AES-256-GCM** using an `AndroidKeyStore` master key
   - Password-protected backup export/import using **PBKDF2-HMAC-SHA256** (210,000 iterations) + **AES-256-GCM**
-- **UX & Haptics**
-  - `BiometricPrompt` confirmation for USB-C actions and vault reset
-  - Instant unlocked-screen NFC tap confirmation with Apple Pay-style synthesized dual-tone media chime + hardware-prebaked linear-motor haptic feedback
-  - Jetpack Compose Material 3 UI (Status, Passkey Manager, Settings) + Quick Settings Tile
+- **UX, Themes & Haptics**
+  - `BiometricPrompt` confirmation for USB-C actions and vault reset; optional **USB-C no-biometric auto-approve** so it works while the phone is locked or screen-off (`Reset` still requires biometrics; setting a FIDO2 PIN is strongly recommended)
+  - Instant unlocked-screen NFC tap confirmation
+  - **Sound & Haptics Studio**: 5 synthesized sound presets (Apple Pay, Crystal Tap, Soft Chord, Cyber Pulse, Silent), 0–100% media volume, 4 linear-motor haptic tiers, one-tap test
+  - **Dual UI styles**: authentic **Miuix (HyperOS)** via [`miuix`](https://github.com/compose-miuix-ui/miuix) or **Material 3** with Monet dynamic colors, switchable in Settings
+  - **Real Liquid Glass floating nav bar** via [`Kyant0/AndroidLiquidGlass`](https://github.com/Kyant0/AndroidLiquidGlass) (AGSL lens refraction, chromatic aberration, specular highlight, draggable droplet pill)
+  - **Android Predictive Back gesture** support, About page, Key launcher icon, Quick Settings Tile
 
 ## Screenshots
 
-| Status & Diagnostics | Passkey Manager | Settings & Backup |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/status.png" width="240" alt="Status & Diagnostics" /> | <img src="docs/screenshots/passkeys.png" width="240" alt="Passkey Manager" /> | <img src="docs/screenshots/settings.png" width="240" alt="Settings & Backup" /> |
+| Status | Passkeys | Settings | About |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/status.png" width="200" /> | <img src="docs/screenshots/passkeys.png" width="200" /> | <img src="docs/screenshots/settings.png" width="200" /> | <img src="docs/screenshots/about.png" width="200" /> |
 
 *(Tested with Google, Microsoft, Meta, X, Discord, Telegram, Windows 11, Linux, and iPhone Safari NFC.)*
 
@@ -88,7 +91,7 @@ flowchart LR
    ```bash
    echo "sdk.dir=$HOME/Android/Sdk" > local.properties
    ```
-2. Run unit tests and build the debug APK (requires JDK 17):
+2. Install Android SDK Platform 35, then run unit tests and build the debug APK (requires JDK 17):
    ```bash
    ./gradlew :app:testDebugUnitTest :app:assembleDebug
    ```
@@ -105,6 +108,12 @@ flowchart LR
   - Wait until iPhone Safari displays *"Ready to Scan"* for Security Key, then tap the back NFC antenna area against the top of the iPhone.
   - On **Xiaomi HyperOS**, if NFC taps do not reach the app, check **Settings -> Connection & sharing -> NFC -> Select payment/card app** and ensure it is not locked exclusively to an eSE wallet (`Default route: secure element`).
 - **Lock-screen NFC Security**: Because NFC HCE works on the lock screen when the display is woken (`requireDeviceUnlock="false"`), **set a FIDO2 PIN** in the app's **Settings** tab so a lost phone cannot authenticate without your PIN.
+
+## Author & Credits
+
+- **Nya White** — [GitHub @WhiteNya](https://github.com/WhiteNya) · [Telegram @WhiteNya918](https://t.me/WhiteNya918): product design & real-device testing
+- **Google Antigravity · Gemini** — AI-driven architecture and implementation
+- UI libraries: [Miuix](https://github.com/compose-miuix-ui/miuix), [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
 
 ## License
 

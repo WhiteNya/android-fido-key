@@ -32,16 +32,19 @@
 - **本機加密金鑰庫與可攜式備份**
   - 本機 `vault.enc` 採用 **AES-256-GCM** 加密儲存（主金鑰由 `AndroidKeyStore` 保護）
   - 支援匯出與匯入密碼保護備份檔（**PBKDF2-HMAC-SHA256** 210,000 次迭代 + **AES-256-GCM**）
-- **日常操作體驗**
-  - USB-C 驗證與重設操作彈出 `BiometricPrompt` 指紋／裝置密碼確認
-  - NFC 靠卡通過時播放類 Apple Pay 的合成雙音階媒體音效與線性馬達（`EFFECT_HEAVY_CLICK`）震動回饋
-  - Jetpack Compose Material 3 介面（狀態、金鑰管理、設定）＋ 通知欄快速開關（Quick Settings Tile）
+- **日常操作、主題與回饋**
+  - USB-C 驗證與重設彈出 `BiometricPrompt`；可選開啟 **USB-C 免生物辨識確認**，鎖屏／黑屏也能直接使用（`Reset` 仍需生物辨識，強烈建議搭配 FIDO2 PIN）
+  - 亮屏 NFC 靠卡即確認
+  - **音效與震動工作室**：5 組合成提示音（Apple Pay、清脆敲擊、柔和和弦、賽博脈衝、靜音）、0–100% 媒體音量、4 級線性馬達震動、一鍵測試
+  - **雙介面風格**：原汁原味 **Miuix (HyperOS)**（[`miuix`](https://github.com/compose-miuix-ui/miuix)）與 **Material 3**（Monet 動態取色），可在設定中切換
+  - **真・液態玻璃懸浮導覽列**（[`Kyant0/AndroidLiquidGlass`](https://github.com/Kyant0/AndroidLiquidGlass)：AGSL 透鏡折射、色散、高光、可拖曳水滴膠囊）
+  - 支援 **Android 預測性返回手勢**、關於頁、鑰匙啟動圖示與通知欄快速開關
 
 ## 畫面預覽
 
-| 狀態與環境診斷 | Passkey 金鑰管理 | 設定與加密備份 |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/status.png" width="240" alt="狀態與環境診斷" /> | <img src="docs/screenshots/passkeys.png" width="240" alt="Passkey 金鑰管理" /> | <img src="docs/screenshots/settings.png" width="240" alt="設定與加密備份" /> |
+| 狀態 | Passkey 管理 | 設定 | 關於 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/status.png" width="200" /> | <img src="docs/screenshots/passkeys.png" width="200" /> | <img src="docs/screenshots/settings.png" width="200" /> | <img src="docs/screenshots/about.png" width="200" /> |
 
 *（已實測通過 Google、Microsoft、Meta、X、Discord、Telegram、Windows 11、Linux 與 iPhone Safari NFC。）*
 
@@ -84,7 +87,7 @@ flowchart LR
    ```bash
    echo "sdk.dir=$HOME/Android/Sdk" > local.properties
    ```
-2. 執行單元測試並編譯 Debug APK（需 JDK 17）：
+2. 安裝 Android SDK Platform 35，執行單元測試並編譯 Debug APK（需 JDK 17）：
    ```bash
    ./gradlew :app:testDebugUnitTest :app:assembleDebug
    ```
@@ -101,6 +104,12 @@ flowchart LR
   - 等 iPhone 瀏覽器出現「請將安全金鑰靠近」掃描視窗後，再將小米背面 NFC 區域貼近 iPhone 頂端。
   - 若在**小米 HyperOS** 碰到 `A0000006472F0001` 無法進入 App，請檢查系統 **設定 → NFC → 選擇刷卡應用程式**，避免預設路由被鎖死在內建安全元件（`Default route: secure element`）。
 - **鎖屏感應安全建議**：因已啟用「點亮螢幕即可靠卡（鎖屏可用）」，強烈建議到 App 的 **「設定」分頁設定一組 FIDO2 PIN 碼**，防止手機遺失時被他人點亮螢幕直接通過無 PIN 驗證。
+
+## 作者與開發署名
+
+- **Nya White** — [GitHub @WhiteNya](https://github.com/WhiteNya) · [Telegram @WhiteNya918](https://t.me/WhiteNya918)：產品設計與實機測試
+- **Google Antigravity · Gemini** — AI 主導架構設計與實作
+- UI 函式庫：[Miuix](https://github.com/compose-miuix-ui/miuix)、[AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
 
 ## 授權條款
 
