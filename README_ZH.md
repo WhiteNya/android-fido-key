@@ -1,6 +1,6 @@
 # Android FIDO2 實體安全金鑰（USB-C + NFC 雙介面）
 
-[English Documentation (README.md)](./README.md)
+[English (README.md)](./README.md) | [简体中文 (README_ZH_CN.md)](./README_ZH_CN.md)
 
 > **🤖 AI 開發聲明（AI-Developed Project Notice）**
 >
@@ -10,7 +10,13 @@
 
 ---
 
-將現有的 Android 手機直接變成一把**日常可用的 USB-C + NFC 雙介面 FIDO2 / Passkey + U2F 實體安全金鑰**。全專案以純 Kotlin 撰寫，**免重編核心**（支援原生 `CONFIG_USB_CONFIGFS_F_HID=y` 的 GKI 核心）、**全程維持 SELinux `Enforcing`**，並支援**密碼保護的加密備份與換機還原**。
+**可替代 YubiKey 5C NFC 的實用方案**——將現有的 Android 手機直接變成一把**日常可用的 USB-C + NFC 雙介面 FIDO2 / Passkey + U2F 實體安全金鑰**。全專案以純 Kotlin 撰寫，**免重編核心**（支援原生 `CONFIG_USB_CONFIGFS_F_HID=y` 的 GKI 核心）、**全程維持 SELinux `Enforcing`**，並支援**密碼保護的加密備份與換機還原**。
+
+## 取代你的 YubiKey 5C NFC
+
+和 YubiKey 5C NFC 一樣，本應用同時提供 **USB-C 與 NFC** 兩種 FIDO2 / Passkey + U2F 驗證方式，已實測可用於 Google、Microsoft、Meta、X、Discord、Telegram，以及 Windows 11、Linux 與 iPhone Safari NFC。額外優勢：支援 PIN、**密碼加密備份與換機還原**，不必多帶一個硬體。
+
+> 坦白說明：YubiKey 把金鑰存放在專用安全晶片；本應用則存放在由 AndroidKeyStore 加密的金鑰庫，USB 模式還需 Root 手機。請設定 FIDO2 PIN，並閱讀 [SECURITY.md](./SECURITY.md) 評估是否符合你的威脅模型。
 
 ## 核心功能
 

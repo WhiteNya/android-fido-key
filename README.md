@@ -1,6 +1,6 @@
 # Android FIDO2 Security Key (USB-C + NFC)
 
-[繁體中文說明文件 (README_ZH.md)](./README_ZH.md)
+[繁體中文 (README_ZH.md)](./README_ZH.md) | [简体中文 (README_ZH_CN.md)](./README_ZH_CN.md)
 
 > **🤖 AI-Developed Project Notice**
 >
@@ -10,7 +10,13 @@
 
 ---
 
-Turn an Android phone into a **daily-use USB-C + NFC FIDO2 / Passkey + U2F hardware security key** in pure Kotlin—with **no custom kernel compilation** required on devices with `CONFIG_USB_CONFIGFS_F_HID=y`, **SELinux kept `Enforcing`**, and **password-protected encrypted backups**.
+**A practical alternative to the YubiKey 5C NFC** — turn an Android phone into a **daily-use USB-C + NFC FIDO2 / Passkey + U2F hardware security key** in pure Kotlin—with **no custom kernel compilation** required on devices with `CONFIG_USB_CONFIGFS_F_HID=y`, **SELinux kept `Enforcing`**, and **password-protected encrypted backups**.
+
+## Replace Your YubiKey 5C NFC
+
+Like a YubiKey 5C NFC, this app gives you **both USB-C and NFC** FIDO2 / Passkey + U2F authentication—and it works with the same sites (Google, Microsoft, Meta, X, Discord, Telegram…), Windows 11, Linux, and iPhone Safari NFC. Extras: PIN-protected, **password-encrypted backup/restore**, no extra hardware to carry or lose.
+
+> Honest caveat: a YubiKey keeps secrets in a dedicated secure element; this app keeps them in an AndroidKeyStore-encrypted vault on a rooted phone (USB mode). Set a FIDO2 PIN and read [SECURITY.md](./SECURITY.md) to decide if that fits your threat model.
 
 ## Features
 
