@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FIDO 實體金鑰</string>
+    <string name="tile_usb_fido">USB FIDO 金鑰</string>
+    <string name="hce_service_desc">FIDO2 / U2F NFC 實體安全金鑰</string>
+    <string name="hce_aid_group_desc">FIDO2 / CTAP2 / U2F</string>
+</resources>
