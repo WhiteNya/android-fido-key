@@ -35,12 +35,12 @@ object FeedbackPlayer {
 
             val effect = if (vibrator.hasAmplitudeControl()) {
                 VibrationEffect.createWaveform(
-                    longArrayOf(0L, 75L, 55L, 110L),
+                    longArrayOf(0L, 22L, 75L, 32L),
                     intArrayOf(0, 255, 0, 255),
                     -1,
                 )
             } else {
-                VibrationEffect.createOneShot(120L, VibrationEffect.DEFAULT_AMPLITUDE)
+                VibrationEffect.createOneShot(28L, VibrationEffect.DEFAULT_AMPLITUDE)
             }
             vibrator.vibrate(effect)
         }
@@ -51,8 +51,8 @@ object FeedbackPlayer {
         thread(name = "fido-chime", isDaemon = true) {
             runCatching {
                 val attrs = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
                 val format = AudioFormat.Builder()
                     .setSampleRate(SAMPLE_RATE)
