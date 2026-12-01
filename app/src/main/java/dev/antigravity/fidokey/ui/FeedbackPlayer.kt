@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Build
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -15,40 +16,49 @@ import kotlin.math.sin
 
 object FeedbackPlayer {
     private const val SAMPLE_RATE = 44_100
+    private const val NOTE1_MS = 110
+    private const val GAP_MS = 15
 
     private val successPcm: ShortArray by lazy { synthesizeApplePayLikeChime() }
 
     fun playSuccess(context: Context) {
-        triggerStrongHaptic(context)
-        playChimeAsync()
+        val appContext = context.applicationContext
+        val vibrator = resolveVibrator(appContext)
+        playChimeAndPrebakedHapticAsync(vibrator)
     }
 
-    private fun triggerStrongHaptic(context: Context) {
-        runCatching {
-            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-                vm?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            } ?: return
+    private fun resolveVibrator(context: Context): Vibrator? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            vm?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+    }.getOrNull()
 
-            val effect = if (vibrator.hasAmplitudeControl()) {
-                VibrationEffect.createWaveform(
-                    longArrayOf(0L, 22L, 75L, 32L),
-                    intArrayOf(0, 255, 0, 255),
-                    -1,
-                )
+    private fun vibratePrebakedHeavyClick(vibrator: Vibrator?) {
+        if (vibrator == null) return
+        runCatching {
+            val effect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val attrs = VibrationAttributes.Builder()
+                    .setUsage(VibrationAttributes.USAGE_TOUCH)
+                    .build()
+                vibrator.vibrate(effect, attrs)
             } else {
-                VibrationEffect.createOneShot(28L, VibrationEffect.DEFAULT_AMPLITUDE)
+                vibrator.vibrate(effect)
             }
-            vibrator.vibrate(effect)
         }
     }
 
-    private fun playChimeAsync() {
+    private fun playChimeAndPrebakedHapticAsync(vibrator: Vibrator?) {
         val samples = successPcm
-        thread(name = "fido-chime", isDaemon = true) {
+        thread(name = "fido-feedback", isDaemon = true) {
+            // Fire first hardware-prebaked linear-motor click immediately
+            vibratePrebakedHeavyClick(vibrator)
+
+            var track: AudioTrack? = null
             runCatching {
                 val attrs = AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -60,29 +70,36 @@ object FeedbackPlayer {
                     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                     .build()
                 val byteLen = samples.size * 2
-                val track = AudioTrack.Builder()
+                track = AudioTrack.Builder()
                     .setAudioAttributes(attrs)
                     .setAudioFormat(format)
                     .setTransferMode(AudioTrack.MODE_STATIC)
                     .setBufferSizeInBytes(byteLen)
-                    .build()
-                try {
-                    track.write(samples, 0, samples.size)
-                    track.play()
-                    val durationMs = (samples.size * 1000L) / SAMPLE_RATE + 60L
-                    Thread.sleep(durationMs)
-                } finally {
-                    runCatching { track.stop() }
-                    track.release()
-                }
+                    .build().apply {
+                        write(samples, 0, samples.size)
+                        play()
+                    }
+            }
+
+            // Fire second hardware-prebaked click in sync with the second chime note (125ms)
+            Thread.sleep((NOTE1_MS + GAP_MS).toLong())
+            vibratePrebakedHeavyClick(vibrator)
+
+            val remainingMs = (samples.size * 1000L) / SAMPLE_RATE - (NOTE1_MS + GAP_MS) + 60L
+            if (remainingMs > 0) {
+                Thread.sleep(remainingMs)
+            }
+            runCatching {
+                track?.stop()
+                track?.release()
             }
         }
     }
 
     private fun synthesizeApplePayLikeChime(): ShortArray {
-        val note1Samples = (SAMPLE_RATE * 0.110).toInt()
-        val gapSamples = (SAMPLE_RATE * 0.015).toInt()
-        val note2Samples = (SAMPLE_RATE * 0.240).toInt()
+        val note1Samples = (SAMPLE_RATE * NOTE1_MS) / 1000
+        val gapSamples = (SAMPLE_RATE * GAP_MS) / 1000
+        val note2Samples = (SAMPLE_RATE * 240) / 1000
         val out = ShortArray(note1Samples + gapSamples + note2Samples)
 
         // Note 1: E6 (1318.5 Hz) + subtle 2nd harmonic
