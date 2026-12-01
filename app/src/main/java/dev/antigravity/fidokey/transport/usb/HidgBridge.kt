@@ -18,6 +18,7 @@ class HidgBridge(
     private val devicePath: String,
     private val framer: CtapHidFramer,
     private val onError: (String) -> Unit,
+    private val onUnexpectedExit: (Int) -> Unit = {},
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeMutex = Mutex()
@@ -26,6 +27,8 @@ class HidgBridge(
     private var process: Process? = null
     @Volatile
     private var stdinStream: OutputStream? = null
+    @Volatile
+    private var stopped = false
     private var readJob: Job? = null
 
     fun start() {
@@ -37,14 +40,20 @@ class HidgBridge(
         process = proc
         stdinStream = proc.outputStream
 
-        // Log stderr asynchronously for diagnostics
         scope.launch {
             runCatching {
                 proc.errorStream.bufferedReader().forEachLine { line ->
-                    if (line.isNotBlank()) {
+                    if (line.isNotBlank() && !stopped) {
                         onError(line)
                     }
                 }
+            }
+        }
+
+        scope.launch {
+            val code = runCatching { proc.waitFor() }.getOrDefault(-1)
+            if (!stopped) {
+                onUnexpectedExit(code)
             }
         }
 
@@ -59,7 +68,9 @@ class HidgBridge(
                     }
                 }
             } catch (e: Exception) {
-                onError("USB HID 橋接中斷: ${e.message}")
+                if (!stopped) {
+                    onError("USB HID 橋接中斷: ${e.message}")
+                }
             }
         }
     }
@@ -73,6 +84,7 @@ class HidgBridge(
     }
 
     fun stop() {
+        stopped = true
         readJob?.cancel()
         runCatching { stdinStream?.close() }
         runCatching { process?.destroy() }

@@ -114,9 +114,12 @@ class UsbGadgetController(private val context: Context) {
               if [ -z "${'$'}NODE" ] && [ -e /dev/hidg0 ]; then
                 NODE="/dev/hidg0"
               fi
-              if [ -n "${'$'}NODE" ] && [ -e "${'$'}NODE" ]; then
-                echo "${'$'}NODE"
-                exit 0
+              if [ -n "${'$'}NODE" ] && [ -c "${'$'}NODE" ]; then
+                sleep 0.3
+                if [ -c "${'$'}NODE" ]; then
+                  echo "${'$'}NODE"
+                  exit 0
+                fi
               fi
               sleep 0.1
               i=$((i + 1))

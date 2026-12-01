@@ -76,6 +76,12 @@ class UsbFidoService : Service() {
                         onError = { msg ->
                             _lastErrorFlow.value = msg
                         },
+                        onUnexpectedExit = { code ->
+                            val msg = _lastErrorFlow.value ?: "HID 橋接程序意外結束 (code=$code)"
+                            _lastErrorFlow.value = msg
+                            _stateFlow.value = UsbServiceState.Error(msg)
+                            stopSelf()
+                        },
                     )
                     newBridge.start()
                     bridge = newBridge

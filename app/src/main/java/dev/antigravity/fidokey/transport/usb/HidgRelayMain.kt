@@ -3,6 +3,7 @@ package dev.antigravity.fidokey.transport.usb
 import java.io.FileDescriptor
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 
@@ -16,21 +17,13 @@ object HidgRelayMain {
     @JvmStatic
     fun main(args: Array<String>) {
         val devicePath = args.firstOrNull() ?: "/dev/hidg0"
-        val devIn = try {
-            FileInputStream(devicePath)
-        } catch (e: Exception) {
-            System.err.println("HidgRelayMain: cannot open $devicePath for read: ${e.message}")
-            exitProcess(2)
-        }
-        val devOut = try {
-            FileOutputStream(devicePath)
-        } catch (e: Exception) {
-            System.err.println("HidgRelayMain: cannot open $devicePath for write: ${e.message}")
-            exitProcess(3)
-        }
+        val devIn = openWithRetry("read", devicePath) { FileInputStream(devicePath) }
+        val devOut = openWithRetry("write", devicePath) { FileOutputStream(devicePath) }
 
         val pipeOut = FileOutputStream(FileDescriptor.out)
         val pipeIn = FileInputStream(FileDescriptor.`in`)
+
+        val shuttingDown = AtomicBoolean(false)
 
         // Host -> Device (/dev/hidg0 -> stdout)
         val readerThread = thread(name = "hidg-reader", isDaemon = true) {
@@ -45,7 +38,6 @@ object HidgRelayMain {
                             pipeOut.flush()
                         }
                     } else {
-                        // Pad or accumulate if kernel delivers partial report
                         val padded = ByteArray(PACKET_SIZE)
                         System.arraycopy(buf, 0, padded, 0, minOf(n, PACKET_SIZE))
                         synchronized(pipeOut) {
@@ -55,7 +47,9 @@ object HidgRelayMain {
                     }
                 }
             } catch (e: Exception) {
-                System.err.println("HidgRelayMain reader stopped: ${e.message}")
+                if (!shuttingDown.get()) {
+                    System.err.println("HidgRelayMain reader stopped: ${e.message}")
+                }
             } finally {
                 runCatching { devIn.close() }
                 exitProcess(0)
@@ -71,13 +65,38 @@ object HidgRelayMain {
                 devOut.flush()
             }
         } catch (e: Exception) {
-            System.err.println("HidgRelayMain writer stopped: ${e.message}")
+            if (!shuttingDown.get()) {
+                System.err.println("HidgRelayMain writer stopped: ${e.message}")
+            }
         } finally {
+            shuttingDown.set(true)
             runCatching { devOut.close() }
             runCatching { devIn.close() }
             readerThread.interrupt()
             exitProcess(0)
         }
+    }
+
+    private fun <T> openWithRetry(
+        mode: String,
+        devicePath: String,
+        maxAttempts: Int = 30,
+        delayMs: Long = 150L,
+        opener: () -> T,
+    ): T {
+        var lastError: Exception? = null
+        repeat(maxAttempts) { attempt ->
+            try {
+                return opener()
+            } catch (e: Exception) {
+                lastError = e
+                if (attempt + 1 < maxAttempts) {
+                    Thread.sleep(delayMs)
+                }
+            }
+        }
+        System.err.println("HidgRelayMain: cannot open $devicePath for $mode: ${lastError?.message}")
+        exitProcess(if (mode == "read") 2 else 3)
     }
 
     private fun readExact(stream: FileInputStream, dest: ByteArray): Boolean {
