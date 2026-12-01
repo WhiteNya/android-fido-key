@@ -7,12 +7,25 @@ import android.nfc.NfcAdapter
 import android.nfc.cardemulation.CardEmulation
 import android.os.Build
 import android.os.Bundle
+import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,11 +37,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Delete
@@ -40,6 +56,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Usb
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -61,9 +80,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,12 +92,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import androidx.core.content.ContextCompat
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.antigravity.fidokey.FidoApplication
 import dev.antigravity.fidokey.protocol.AuditEvent
 import dev.antigravity.fidokey.protocol.CredentialRecord
@@ -87,8 +112,7 @@ import dev.antigravity.fidokey.transport.usb.UsbFidoService
 import dev.antigravity.fidokey.transport.usb.UsbGadgetController
 import dev.antigravity.fidokey.transport.usb.UsbServiceState
 import dev.antigravity.fidokey.vault.BackupManager
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.haze
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -102,12 +126,25 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         val app = application as FidoApplication
         setContent {
             val appearance by app.appearanceSettings.configFlow.collectAsState()
             val cardOnly by cardEmulationOnlyActive
-            FidoTheme(uiStyle = appearance.uiStyle) {
+            val darkTheme = isSystemInDarkTheme()
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT,
+                    ) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT,
+                    ) { darkTheme },
+                )
+                onDispose {}
+            }
+            FidoTheme(uiStyle = appearance.uiStyle, darkTheme = darkTheme) {
                 FidoKeyApp(
                     app = app,
                     appearance = appearance,
@@ -177,7 +214,8 @@ private fun FidoKeyApp(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val hazeState = remember { HazeState() }
+    val backdrop = rememberLayerBackdrop()
+    val pagerState = rememberPagerState(pageCount = { 3 })
 
     val usbState by UsbFidoService.stateFlow.collectAsState()
     val usbError by UsbFidoService.lastErrorFlow.collectAsState()
@@ -188,9 +226,12 @@ private fun FidoKeyApp(
     val usbAutoApprove by app.approvalCoordinator.usbAutoApproveFlow.collectAsState()
     val feedbackConfig by app.feedbackSettings.configFlow.collectAsState()
 
-    var selectedTab by remember { mutableIntStateOf(0) }
     var showAboutScreen by remember { mutableStateOf(false) }
     var diagnostics by remember { mutableStateOf<GadgetDiagnostics?>(null) }
+
+    val aboutBackProgress = remember { Animatable(0f) }
+    var aboutBackEdge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
+    val tabBackProgress = remember { Animatable(0f) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -211,169 +252,288 @@ private fun FidoKeyApp(
         }
     }
 
-    if (showAboutScreen) {
-        AboutScreen(onBack = { showAboutScreen = false })
-        return
+    PredictiveBackHandler(enabled = showAboutScreen) { progress ->
+        try {
+            progress.collect { event ->
+                aboutBackEdge = event.swipeEdge
+                aboutBackProgress.snapTo(event.progress)
+            }
+            showAboutScreen = false
+            aboutBackProgress.snapTo(0f)
+        } catch (_: CancellationException) {
+            aboutBackProgress.animateTo(0f, tween(200, easing = FastOutSlowInEasing))
+        }
+    }
+
+    PredictiveBackHandler(enabled = !showAboutScreen && pagerState.currentPage != 0) { progress ->
+        try {
+            progress.collect { event ->
+                tabBackProgress.snapTo(event.progress)
+            }
+            tabBackProgress.snapTo(0f)
+            pagerState.animateScrollToPage(0)
+        } catch (_: CancellationException) {
+            tabBackProgress.animateTo(0f, tween(180, easing = FastOutSlowInEasing))
+        }
     }
 
     val navTabs = listOf(
-        NavTabItem("狀態", Icons.Default.Security),
-        NavTabItem("金鑰 (${credentials.size})", Icons.Default.Key),
-        NavTabItem("設定", Icons.Default.Settings),
+        NavTabItem("狀態", Icons.Rounded.Security),
+        NavTabItem("金鑰 (${credentials.size})", Icons.Rounded.Key),
+        NavTabItem("設定", Icons.Rounded.Settings),
     )
 
-    val bottomPadding = if (appearance.liquidGlassNav) 114.dp else 16.dp
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(
-            modifier = Modifier
-                .fillMaxSize()
-                .haze(state = hazeState),
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                if (appearance.uiStyle == UiStyle.MIUIX) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
-                    ) {
-                        Text(
-                            text = when (selectedTab) {
-                                0 -> "FIDO2 金鑰"
-                                1 -> "Passkeys (${credentials.size})"
-                                else -> "設定"
-                            },
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                } else {
-                    TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.background,
-                        ),
-                        title = { Text("FIDO2 實體安全金鑰") },
-                    )
-                }
-            },
-            snackbarHost = {
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier.padding(bottom = if (appearance.liquidGlassNav) 92.dp else 0.dp),
-                )
-            },
-            bottomBar = {
-                if (!appearance.liquidGlassNav) {
-                    FidoBottomNavigation(
-                        tabs = navTabs,
-                        selectedIndex = selectedTab,
-                        onSelect = { selectedTab = it },
-                        liquidGlass = false,
-                        hazeState = hazeState,
-                    )
-                }
-            },
-        ) { padding ->
-            when (selectedTab) {
-                0 -> StatusTab(
-                    modifier = Modifier.padding(padding),
-                    bottomSpace = bottomPadding,
-                    usbState = usbState,
-                    usbError = usbError,
-                    cardEmulationOnlyActive = cardEmulationOnlyActive,
-                    diagnostics = diagnostics,
-                    auditEvents = auditEvents,
-                    onToggleUsb = { enable ->
-                        if (enable) UsbFidoService.start(context) else UsbFidoService.stop(context)
-                    },
-                    onRefreshDiagnostics = {
-                        scope.launch {
-                            diagnostics = withContext(Dispatchers.IO) {
-                                UsbGadgetController(context).checkRootAndHidSupport()
-                            }
-                        }
-                    },
-                )
-
-                1 -> PasskeysTab(
-                    modifier = Modifier.padding(padding),
-                    bottomSpace = bottomPadding,
-                    credentials = credentials,
-                    onDelete = { record ->
-                        app.store.deleteCredential(record.credentialId)
-                        scope.launch { snackbarHostState.showSnackbar("已刪除 ${record.rpId} 的金鑰") }
-                    },
-                )
-
-                2 -> SettingsTab(
-                    modifier = Modifier.padding(padding),
-                    bottomSpace = bottomPadding,
-                    pinState = pinState,
-                    nfcAutoApprove = nfcAutoApprove,
-                    usbAutoApprove = usbAutoApprove,
-                    feedbackConfig = feedbackConfig,
-                    appearance = appearance,
-                    onToggleNfcAutoApprove = { enabled ->
-                        app.approvalCoordinator.setNfcAutoApprove(enabled)
-                    },
-                    onToggleUsbAutoApprove = { enabled ->
-                        app.approvalCoordinator.setUsbAutoApprove(enabled)
-                    },
-                    onUpdateFeedback = { transform ->
-                        app.feedbackSettings.update(transform)
-                    },
-                    onTestFeedback = { config ->
-                        FeedbackPlayer.play(context, config)
-                    },
-                    onUpdateAppearance = { transform ->
-                        app.appearanceSettings.update(transform)
-                    },
-                    onOpenAbout = { showAboutScreen = true },
-                    onSetPin = { newPin ->
-                        runCatching {
-                            app.pinHandler.setLocalPin(newPin)
-                        }.onSuccess {
-                            scope.launch { snackbarHostState.showSnackbar("已更新 FIDO2 PIN 碼") }
-                        }.onFailure {
-                            scope.launch { snackbarHostState.showSnackbar("PIN 必須為 4～63 個字元") }
-                        }
-                    },
-                    onClearPin = {
-                        app.pinHandler.clearLocalPin()
-                        scope.launch { snackbarHostState.showSnackbar("已清除 FIDO2 PIN 碼") }
-                    },
-                    onExportBackup = { password ->
-                        BackupManager.exportBackup(app.store.exportSnapshot(), password.toCharArray())
-                    },
-                    onImportBackup = { bytes, password ->
-                        val snapshot = BackupManager.importBackup(bytes, password.toCharArray())
-                        app.store.importSnapshot(snapshot)
-                        app.pinHandler.resetSession()
-                        snapshot.credentials.size
-                    },
-                    onResetVault = {
-                        app.store.resetAll()
-                        app.pinHandler.resetSession()
-                        scope.launch { snackbarHostState.showSnackbar("已重設所有 Passkeys 與 PIN") }
-                    },
-                    onMessage = { msg ->
-                        scope.launch { snackbarHostState.showSnackbar(msg) }
-                    },
-                )
+    val bottomPadding = if (appearance.liquidGlassNav) 104.dp else 16.dp
+    val handleToggleUsb: (Boolean) -> Unit = { enable ->
+        if (enable) UsbFidoService.start(context) else UsbFidoService.stop(context)
+    }
+    val handleRefreshDiagnostics: () -> Unit = {
+        scope.launch {
+            diagnostics = withContext(Dispatchers.IO) {
+                UsbGadgetController(context).checkRootAndHidSupport()
             }
         }
+    }
+    val handleDeleteCredential: (CredentialRecord) -> Unit = { record ->
+        app.store.deleteCredential(record.credentialId)
+        scope.launch { snackbarHostState.showSnackbar("已刪除 ${record.rpId} 的金鑰") }
+    }
+    val handleSetPin: (String) -> Unit = { newPin ->
+        runCatching {
+            app.pinHandler.setLocalPin(newPin)
+        }.onSuccess {
+            scope.launch { snackbarHostState.showSnackbar("已更新 FIDO2 PIN 碼") }
+        }.onFailure {
+            scope.launch { snackbarHostState.showSnackbar("PIN 必須為 4～63 個字元") }
+        }
+    }
+    val handleClearPin: () -> Unit = {
+        app.pinHandler.clearLocalPin()
+        scope.launch { snackbarHostState.showSnackbar("已清除 FIDO2 PIN 碼") }
+    }
+    val handleExportBackup: suspend (String) -> ByteArray = { password ->
+        BackupManager.exportBackup(app.store.exportSnapshot(), password.toCharArray())
+    }
+    val handleImportBackup: suspend (ByteArray, String) -> Int = { bytes, password ->
+        val snapshot = BackupManager.importBackup(bytes, password.toCharArray())
+        app.store.importSnapshot(snapshot)
+        app.pinHandler.resetSession()
+        snapshot.credentials.size
+    }
+    val handleResetVault: () -> Unit = {
+        app.store.resetAll()
+        app.pinHandler.resetSession()
+        scope.launch { snackbarHostState.showSnackbar("已重設所有 Passkeys 與 PIN") }
+    }
+    val handleMessage: (String) -> Unit = { msg ->
+        scope.launch { snackbarHostState.showSnackbar(msg) }
+    }
 
-        if (appearance.liquidGlassNav) {
-            FidoBottomNavigation(
-                tabs = navTabs,
-                selectedIndex = selectedTab,
-                onSelect = { selectedTab = it },
-                liquidGlass = true,
-                hazeState = hazeState,
-                modifier = Modifier.align(Alignment.BottomCenter),
+    val mainContent: @Composable (Modifier) -> Unit = { pagerModifier ->
+        HorizontalPager(
+            state = pagerState,
+            modifier = pagerModifier.graphicsLayer {
+                val tp = tabBackProgress.value
+                if (tp > 0f) {
+                    val s = lerp(1f, 0.94f, tp)
+                    scaleX = s
+                    scaleY = s
+                    shape = RoundedCornerShape((tp * 22f).dp)
+                    clip = true
+                }
+            },
+            beyondViewportPageCount = 1,
+        ) { page ->
+            if (appearance.uiStyle == UiStyle.MIUIX) {
+                when (page) {
+                    0 -> MiuixStatusTab(
+                        bottomSpace = bottomPadding,
+                        usbState = usbState,
+                        usbError = usbError,
+                        cardEmulationOnlyActive = cardEmulationOnlyActive,
+                        diagnostics = diagnostics,
+                        auditEvents = auditEvents,
+                        onToggleUsb = handleToggleUsb,
+                        onRefreshDiagnostics = handleRefreshDiagnostics,
+                    )
+
+                    1 -> MiuixPasskeysTab(
+                        bottomSpace = bottomPadding,
+                        credentials = credentials,
+                        onDelete = handleDeleteCredential,
+                    )
+
+                    else -> MiuixSettingsTab(
+                        bottomSpace = bottomPadding,
+                        pinState = pinState,
+                        nfcAutoApprove = nfcAutoApprove,
+                        usbAutoApprove = usbAutoApprove,
+                        feedbackConfig = feedbackConfig,
+                        appearance = appearance,
+                        onToggleNfcAutoApprove = { app.approvalCoordinator.setNfcAutoApprove(it) },
+                        onToggleUsbAutoApprove = { app.approvalCoordinator.setUsbAutoApprove(it) },
+                        onUpdateFeedback = { app.feedbackSettings.update(it) },
+                        onTestFeedback = { FeedbackPlayer.play(context, it) },
+                        onUpdateAppearance = { app.appearanceSettings.update(it) },
+                        onOpenAbout = { showAboutScreen = true },
+                        onSetPin = handleSetPin,
+                        onClearPin = handleClearPin,
+                        onExportBackup = handleExportBackup,
+                        onImportBackup = handleImportBackup,
+                        onResetVault = handleResetVault,
+                        onMessage = handleMessage,
+                    )
+                }
+            } else {
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = MaterialTheme.colorScheme.background,
+                    topBar = {
+                        TopAppBar(
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.background,
+                            ),
+                            title = { Text("FIDO2 實體安全金鑰") },
+                        )
+                    },
+                ) { padding ->
+                    when (page) {
+                        0 -> StatusTab(
+                            modifier = Modifier.padding(padding),
+                            bottomSpace = bottomPadding,
+                            usbState = usbState,
+                            usbError = usbError,
+                            cardEmulationOnlyActive = cardEmulationOnlyActive,
+                            diagnostics = diagnostics,
+                            auditEvents = auditEvents,
+                            onToggleUsb = handleToggleUsb,
+                            onRefreshDiagnostics = handleRefreshDiagnostics,
+                        )
+
+                        1 -> PasskeysTab(
+                            modifier = Modifier.padding(padding),
+                            bottomSpace = bottomPadding,
+                            credentials = credentials,
+                            onDelete = handleDeleteCredential,
+                        )
+
+                        else -> SettingsTab(
+                            modifier = Modifier.padding(padding),
+                            bottomSpace = bottomPadding,
+                            pinState = pinState,
+                            nfcAutoApprove = nfcAutoApprove,
+                            usbAutoApprove = usbAutoApprove,
+                            feedbackConfig = feedbackConfig,
+                            appearance = appearance,
+                            onToggleNfcAutoApprove = { app.approvalCoordinator.setNfcAutoApprove(it) },
+                            onToggleUsbAutoApprove = { app.approvalCoordinator.setUsbAutoApprove(it) },
+                            onUpdateFeedback = { app.feedbackSettings.update(it) },
+                            onTestFeedback = { FeedbackPlayer.play(context, it) },
+                            onUpdateAppearance = { app.appearanceSettings.update(it) },
+                            onOpenAbout = { showAboutScreen = true },
+                            onSetPin = handleSetPin,
+                            onClearPin = handleClearPin,
+                            onExportBackup = handleExportBackup,
+                            onImportBackup = handleImportBackup,
+                            onResetVault = handleResetVault,
+                            onMessage = handleMessage,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        val bgScale = if (showAboutScreen) lerp(0.95f, 1f, aboutBackProgress.value) else 1f
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = bgScale
+                    scaleY = bgScale
+                },
+        ) {
+            if (appearance.liquidGlassNav) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    mainContent(
+                        Modifier
+                            .fillMaxSize()
+                            .layerBackdrop(backdrop),
+                    )
+                    FidoBottomNavigation(
+                        tabs = navTabs,
+                        selectedIndex = pagerState.currentPage,
+                        onSelect = { target ->
+                            scope.launch { pagerState.animateScrollToPage(target) }
+                        },
+                        liquidGlass = true,
+                        uiStyle = appearance.uiStyle,
+                        backdrop = backdrop,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    mainContent(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    )
+                    FidoBottomNavigation(
+                        tabs = navTabs,
+                        selectedIndex = pagerState.currentPage,
+                        onSelect = { target ->
+                            scope.launch { pagerState.animateScrollToPage(target) }
+                        },
+                        liquidGlass = false,
+                        uiStyle = appearance.uiStyle,
+                        backdrop = backdrop,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = if (appearance.liquidGlassNav) 92.dp else 80.dp),
             )
+        }
+
+        if (showAboutScreen) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.35f * (1f - aboutBackProgress.value))),
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showAboutScreen,
+            enter = slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
+            exit = slideOutHorizontally(tween(240, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(180)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val p = aboutBackProgress.value
+                        if (p > 0f) {
+                            val s = lerp(1f, 0.88f, p)
+                            scaleX = s
+                            scaleY = s
+                            val dir = if (aboutBackEdge == BackEventCompat.EDGE_LEFT) 1f else -1f
+                            translationX = dir * p * 56.dp.toPx()
+                            shape = RoundedCornerShape((p * 28f).dp)
+                            clip = true
+                        }
+                    },
+            ) {
+                AboutScreen(onBack = { showAboutScreen = false })
+            }
         }
     }
 }

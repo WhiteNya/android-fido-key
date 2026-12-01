@@ -4,25 +4,13 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Subtle security shield halo -->
-    <path
-        android:fillColor="#26FFFFFF"
-        android:pathData="M54,23 L77,31.5 L77,50.5 C77,65.5 67,78 54,84 C41,78 31,65.5 31,50.5 L31,31.5 Z" />
-    <!-- Crisp hardware key silhouette -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M43,43.5 C36.65,43.5 31.5,48.65 31.5,55 C31.5,61.35 36.65,66.5 43,66.5 C48.2,66.5 52.6,63.05 54.02,58.3 L66.5,58.3 L66.5,64.8 L72.5,64.8 L72.5,58.3 L77.5,58.3 L77.5,51.7 L54.02,51.7 C52.6,46.95 48.2,43.5 43,43.5 Z M43,59.5 C40.51,59.5 38.5,57.49 38.5,55 C38.5,52.51 40.51,50.5 43,50.5 C45.49,50.5 47.5,52.51 47.5,55 C47.5,57.49 45.49,59.5 43,59.5 Z" />
-    <!-- NFC arc accent -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M67.5,39.5 C71.2,42 73.5,45.5 74.2,49.2"
-        android:strokeColor="#CCFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="2.8" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M72.5,35.5 C77.6,39 80.7,44 81.6,49.5"
-        android:strokeColor="#99FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="2.6" />
+    <group
+        android:scaleX="2.5"
+        android:scaleY="2.5"
+        android:translateX="24"
+        android:translateY="24">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M21,10h-8.35C11.83,7.67 9.61,6 7,6c-3.31,0 -6,2.69 -6,6s2.69,6 6,6c2.61,0 4.83,-1.67 5.65,-4H13l2,2 2,-2 2,2 4,-4.04L21,10zM7,15c-1.65,0 -3,-1.35 -3,-3c0,-1.65 1.35,-3 3,-3s3,1.35 3,3C10,13.65 8.65,15 7,15z" />
+    </group>
 </vector>
