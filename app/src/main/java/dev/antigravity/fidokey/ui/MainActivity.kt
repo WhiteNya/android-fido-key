@@ -88,21 +88,65 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    private val cardEmulationOnlyActive = mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as FidoApplication
         setContent {
             val dark = isSystemInDarkTheme()
+            val cardOnly by cardEmulationOnlyActive
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-                FidoKeyApp(app)
+                FidoKeyApp(app, cardEmulationOnlyActive = cardOnly)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val adapter = NfcAdapter.getDefaultAdapter(this) ?: return
+        if (!adapter.isEnabled) return
+        val enabled = runCatching {
+            val readerDisable = NfcAdapter::class.java.getField("FLAG_READER_DISABLE").getInt(null)
+            val listenPassiveA = runCatching {
+                NfcAdapter::class.java.getField("FLAG_LISTEN_NFC_PASSIVE_A").getInt(null)
+            }.getOrElse {
+                NfcAdapter::class.java.getField("FLAG_LISTEN_KEEP").getInt(null)
+            }
+            val method = NfcAdapter::class.java.getMethod(
+                "setDiscoveryTechnology",
+                android.app.Activity::class.java,
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+            )
+            method.invoke(adapter, this, readerDisable, listenPassiveA)
+            true
+        }.getOrDefault(false)
+        cardEmulationOnlyActive.value = enabled
+    }
+
+    override fun onPause() {
+        val adapter = NfcAdapter.getDefaultAdapter(this)
+        if (adapter != null && cardEmulationOnlyActive.value) {
+            runCatching {
+                val method = NfcAdapter::class.java.getMethod(
+                    "resetDiscoveryTechnology",
+                    android.app.Activity::class.java,
+                )
+                method.invoke(adapter, this)
+            }
+            cardEmulationOnlyActive.value = false
+        }
+        super.onPause()
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FidoKeyApp(app: FidoApplication) {
+private fun FidoKeyApp(
+    app: FidoApplication,
+    cardEmulationOnlyActive: Boolean,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -170,6 +214,7 @@ private fun FidoKeyApp(app: FidoApplication) {
                 modifier = Modifier.padding(padding),
                 usbState = usbState,
                 usbError = usbError,
+                cardEmulationOnlyActive = cardEmulationOnlyActive,
                 diagnostics = diagnostics,
                 auditEvents = auditEvents,
                 onToggleUsb = { enable ->
@@ -236,6 +281,7 @@ private fun StatusTab(
     modifier: Modifier,
     usbState: UsbServiceState,
     usbError: String?,
+    cardEmulationOnlyActive: Boolean,
     diagnostics: GadgetDiagnostics?,
     auditEvents: List<AuditEvent>,
     onToggleUsb: (Boolean) -> Unit,
@@ -329,11 +375,20 @@ private fun StatusTab(
                             when {
                                 nfcAdapter == null -> "裝置無 NFC 硬體"
                                 !nfcEnabled -> "手機 NFC 尚未開啟，請於系統設定啟用"
+                                cardEmulationOnlyActive -> "純卡片模擬模式已啟用（已停用讀卡輪詢，避免觸發 iPhone Apple Pay）"
                                 hceRegistered -> "已待命（AID: A0000006472F0001），解鎖螢幕即可靠卡感應"
                                 else -> "HCE 服務已註冊（AID: A0000006472F0001）"
                             },
                             style = MaterialTheme.typography.bodySmall,
                         )
+                        if (nfcEnabled) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "使用 iPhone 感應時，請停留在此畫面，並等 iPhone 出現「請靠近安全金鑰」掃描視窗後再貼上。",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
