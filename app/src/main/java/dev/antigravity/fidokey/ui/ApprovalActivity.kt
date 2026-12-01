@@ -38,6 +38,7 @@ class ApprovalActivity : FragmentActivity() {
             executor,
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    FeedbackPlayer.playSuccess(applicationContext)
                     finishWithResult(true)
                 }
 
