@@ -106,6 +106,12 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         val adapter = NfcAdapter.getDefaultAdapter(this) ?: return
         if (!adapter.isEnabled) return
+        val component = ComponentName(this, FidoHceService::class.java)
+        runCatching {
+            val ce = CardEmulation.getInstance(adapter)
+            ce.registerAidsForService(component, CardEmulation.CATEGORY_OTHER, listOf("A0000006472F0001"))
+            ce.setPreferredService(this, component)
+        }
         val enabled = runCatching {
             val readerDisable = NfcAdapter::class.java.getField("FLAG_READER_DISABLE").getInt(null)
             val listenPassiveA = runCatching {
@@ -127,6 +133,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         val adapter = NfcAdapter.getDefaultAdapter(this)
+        if (adapter != null) {
+            runCatching {
+                CardEmulation.getInstance(adapter).unsetPreferredService(this)
+            }
+        }
         if (adapter != null && cardEmulationOnlyActive.value) {
             runCatching {
                 val method = NfcAdapter::class.java.getMethod(
