@@ -1,0 +1,92 @@
+package dev.antigravity.fidokey.transport.usb
+
+import java.io.FileDescriptor
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import kotlin.concurrent.thread
+import kotlin.system.exitProcess
+
+/**
+ * Executed under KernelSU root (`u:r:ksu:s0`) via `app_process` so SELinux Enforcing
+ * stays intact while granting raw binary read/write access to `/dev/hidg0`.
+ */
+object HidgRelayMain {
+    private const val PACKET_SIZE = 64
+
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val devicePath = args.firstOrNull() ?: "/dev/hidg0"
+        val devIn = try {
+            FileInputStream(devicePath)
+        } catch (e: Exception) {
+            System.err.println("HidgRelayMain: cannot open $devicePath for read: ${e.message}")
+            exitProcess(2)
+        }
+        val devOut = try {
+            FileOutputStream(devicePath)
+        } catch (e: Exception) {
+            System.err.println("HidgRelayMain: cannot open $devicePath for write: ${e.message}")
+            exitProcess(3)
+        }
+
+        val pipeOut = FileOutputStream(FileDescriptor.out)
+        val pipeIn = FileInputStream(FileDescriptor.`in`)
+
+        // Host -> Device (/dev/hidg0 -> stdout)
+        val readerThread = thread(name = "hidg-reader", isDaemon = true) {
+            val buf = ByteArray(PACKET_SIZE)
+            try {
+                while (true) {
+                    val n = devIn.read(buf)
+                    if (n <= 0) break
+                    if (n == PACKET_SIZE) {
+                        synchronized(pipeOut) {
+                            pipeOut.write(buf, 0, PACKET_SIZE)
+                            pipeOut.flush()
+                        }
+                    } else {
+                        // Pad or accumulate if kernel delivers partial report
+                        val padded = ByteArray(PACKET_SIZE)
+                        System.arraycopy(buf, 0, padded, 0, minOf(n, PACKET_SIZE))
+                        synchronized(pipeOut) {
+                            pipeOut.write(padded, 0, PACKET_SIZE)
+                            pipeOut.flush()
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                System.err.println("HidgRelayMain reader stopped: ${e.message}")
+            } finally {
+                runCatching { devIn.close() }
+                exitProcess(0)
+            }
+        }
+
+        // Device -> Host (stdin -> /dev/hidg0)
+        val inBuf = ByteArray(PACKET_SIZE)
+        try {
+            while (true) {
+                if (!readExact(pipeIn, inBuf)) break
+                devOut.write(inBuf, 0, PACKET_SIZE)
+                devOut.flush()
+            }
+        } catch (e: Exception) {
+            System.err.println("HidgRelayMain writer stopped: ${e.message}")
+        } finally {
+            runCatching { devOut.close() }
+            runCatching { devIn.close() }
+            readerThread.interrupt()
+            exitProcess(0)
+        }
+    }
+
+    private fun readExact(stream: FileInputStream, dest: ByteArray): Boolean {
+        var offset = 0
+        while (offset < dest.size) {
+            val n = stream.read(dest, offset, dest.size - offset)
+            if (n <= 0) return false
+            offset += n
+        }
+        return true
+    }
+}
