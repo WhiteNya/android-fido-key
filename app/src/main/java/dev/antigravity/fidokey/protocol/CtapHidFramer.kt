@@ -1,5 +1,8 @@
 package dev.antigravity.fidokey.protocol
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -12,6 +15,8 @@ class CtapHidFramer(
     private val onWink: () -> Unit = {},
     private val onCancel: () -> Unit = {},
     private val keepaliveIntervalMs: Long = 100L,
+    private val commandScope: CoroutineScope? = null,
+    private val onLog: (String) -> Unit = {},
 ) {
     private var nextCid: Int = 1
 
@@ -20,6 +25,11 @@ class CtapHidFramer(
     private var expectedLen: Int = 0
     private var expectedSeq: Int = 0
     private var buffer = ByteArrayOutputStream()
+
+    @Volatile
+    private var activeCommandJob: Job? = null
+    @Volatile
+    private var activeCommandCid: Int = 0
 
     suspend fun onPacketReceived(packet: ByteArray, sendPacket: suspend (ByteArray) -> Unit) {
         if (packet.size != PACKET_SIZE) return
@@ -35,17 +45,28 @@ class CtapHidFramer(
         if (isInit) {
             val cmd = byte4
             if (cmd == CMD_CANCEL) {
+                onLog("RX CTAPHID_CANCEL cid=0x${cid.toUInt().toString(16)}")
                 if (activeCid == cid) {
                     resetAssembly()
                 }
-                onCancel()
+                if (activeCommandCid == cid || activeCommandCid == 0) {
+                    activeCommandJob?.cancel()
+                    activeCommandJob = null
+                    activeCommandCid = 0
+                    onCancel()
+                }
                 return
             }
             if (cid == CID_BROADCAST && cmd != CMD_INIT) {
                 sendError(cid, ERR_INVALID_CHANNEL, sendPacket)
                 return
             }
-            if (activeCid != 0 && activeCid != cid && cmd != CMD_INIT) {
+            val busyCid = when {
+                activeCid != 0 -> activeCid
+                activeCommandJob?.isActive == true -> activeCommandCid
+                else -> 0
+            }
+            if (busyCid != 0 && busyCid != cid && cmd != CMD_INIT) {
                 sendError(cid, ERR_CHANNEL_BUSY, sendPacket)
                 return
             }
@@ -75,7 +96,6 @@ class CtapHidFramer(
         } else {
             val seq = byte4
             if (activeCid == 0 || cid != activeCid) {
-                // Ignore stray continuation packets on inactive channels
                 return
             }
             if (seq != expectedSeq) {
@@ -111,6 +131,7 @@ class CtapHidFramer(
         payload: ByteArray,
         sendPacket: suspend (ByteArray) -> Unit,
     ) {
+        onLog("RX cmd=0x${cmd.toString(16)} cid=0x${cid.toUInt().toString(16)} len=${payload.size}")
         when (cmd) {
             CMD_INIT -> {
                 if (payload.size != 8) {
@@ -137,21 +158,55 @@ class CtapHidFramer(
                 sendMessage(cid, CMD_WINK, ByteArray(0), sendPacket)
             }
 
-            CMD_MSG -> {
+            CMD_MSG -> launchOrRunCommand(cid, CMD_MSG, sendPacket) {
                 val resp = runWithKeepalive(cid, sendPacket) {
                     u2fProcessor.processApdu(payload, TransportType.USB)
                 }
                 sendMessage(cid, CMD_MSG, resp, sendPacket)
             }
 
-            CMD_CBOR -> {
+            CMD_CBOR -> launchOrRunCommand(cid, CMD_CBOR, sendPacket) {
+                val ctapCmdHex = payload.firstOrNull()?.let { "0x${(it.toInt() and 0xFF).toString(16)}" } ?: "empty"
+                onLog("CTAP2 req $ctapCmdHex len=${payload.size}")
                 val resp = runWithKeepalive(cid, sendPacket) {
                     ctap2Processor.process(payload, TransportType.USB)
                 }
+                val statusHex = resp.firstOrNull()?.let { "0x${(it.toInt() and 0xFF).toString(16)}" } ?: "empty"
+                onLog("CTAP2 resp $ctapCmdHex -> status=$statusHex len=${resp.size}")
                 sendMessage(cid, CMD_CBOR, resp, sendPacket)
             }
 
             else -> sendError(cid, ERR_INVALID_CMD, sendPacket)
+        }
+    }
+
+    private suspend fun launchOrRunCommand(
+        cid: Int,
+        cmd: Int,
+        sendPacket: suspend (ByteArray) -> Unit,
+        block: suspend () -> Unit,
+    ) {
+        val scope = commandScope
+        if (scope == null) {
+            block()
+            return
+        }
+        activeCommandCid = cid
+        activeCommandJob = scope.launch {
+            try {
+                block()
+            } catch (_: CancellationException) {
+                if (cmd == CMD_CBOR) {
+                    runCatching {
+                        sendMessage(cid, CMD_CBOR, byteArrayOf(CtapStatus.ERR_KEEPALIVE_CANCEL), sendPacket)
+                    }
+                }
+            } finally {
+                if (activeCommandCid == cid) {
+                    activeCommandCid = 0
+                    activeCommandJob = null
+                }
+            }
         }
     }
 

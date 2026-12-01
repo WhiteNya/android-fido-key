@@ -1,5 +1,8 @@
 package dev.antigravity.fidokey.protocol
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -7,11 +10,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.CopyOnWriteArrayList
 
 class CtapHidFramerTest {
     private fun createFramer(
         delayMs: Long = 0L,
         keepaliveMs: Long = 20L,
+        commandScope: CoroutineScope? = null,
     ): CtapHidFramer {
         val store = InMemoryCredentialStore()
         val pin = ClientPinHandler(store)
@@ -23,7 +28,12 @@ class CtapHidFramerTest {
         }
         val ctap2 = Ctap2Processor(store, pin, verifier)
         val u2f = U2fProcessor(store, verifier)
-        return CtapHidFramer(ctap2, u2f, keepaliveIntervalMs = keepaliveMs)
+        return CtapHidFramer(
+            ctap2,
+            u2f,
+            keepaliveIntervalMs = keepaliveMs,
+            commandScope = commandScope,
+        )
     }
 
     @Test
@@ -127,5 +137,67 @@ class CtapHidFramerTest {
 
         assertTrue(out.any { it[4] == CtapHidFramer.CMD_KEEPALIVE.toByte() && it[7] == CtapHidFramer.KEEPALIVE_UPNEEDED })
         assertTrue(out.any { it[4] == CtapHidFramer.CMD_CBOR.toByte() })
+    }
+
+    @Test
+    fun asyncCommandScopeCancelsPendingApprovalOnCtapHidCancel() = runBlocking {
+        val cmdScope = CoroutineScope(SupervisorJob())
+        try {
+            val framer = createFramer(delayMs = 5_000L, keepaliveMs = 20L, commandScope = cmdScope)
+            val out = CopyOnWriteArrayList<ByteArray>()
+            val cid = byteArrayOf(0, 0, 0, 2)
+
+            val mcParams = Cbor.mapOf(
+                Cbor.int(1) to CborValue.CborBytes(ByteArray(32)),
+                Cbor.int(2) to Cbor.mapOf(CborValue.CborText("id") to CborValue.CborText("cancel.test")),
+                Cbor.int(3) to Cbor.mapOf(CborValue.CborText("id") to CborValue.CborBytes(byteArrayOf(1))),
+                Cbor.int(4) to CborValue.CborArray(
+                    listOf(
+                        Cbor.mapOf(
+                            CborValue.CborText("type") to CborValue.CborText("public-key"),
+                            CborValue.CborText("alg") to Cbor.int(-7),
+                        ),
+                    ),
+                ),
+            )
+            val cmdPayload = byteArrayOf(CtapCmd.MAKE_CREDENTIAL) + Cbor.encode(mcParams)
+            var offset = 0
+            val firstChunk = minOf(57, cmdPayload.size)
+            val p0 = ByteArray(64).apply {
+                System.arraycopy(cid, 0, this, 0, 4)
+                this[4] = CtapHidFramer.CMD_CBOR.toByte()
+                this[5] = ((cmdPayload.size ushr 8) and 0xFF).toByte()
+                this[6] = (cmdPayload.size and 0xFF).toByte()
+                System.arraycopy(cmdPayload, 0, this, 7, firstChunk)
+            }
+            framer.onPacketReceived(p0) { out.add(it) }
+            offset += firstChunk
+            var seq = 0
+            while (offset < cmdPayload.size) {
+                val chunk = minOf(59, cmdPayload.size - offset)
+                val pk = ByteArray(64).apply {
+                    System.arraycopy(cid, 0, this, 0, 4)
+                    this[4] = seq.toByte()
+                    System.arraycopy(cmdPayload, offset, this, 5, chunk)
+                }
+                framer.onPacketReceived(pk) { out.add(it) }
+                offset += chunk
+                seq++
+            }
+
+            delay(40L)
+            val cancelPkt = ByteArray(64).apply {
+                System.arraycopy(cid, 0, this, 0, 4)
+                this[4] = CtapHidFramer.CMD_CANCEL.toByte()
+            }
+            framer.onPacketReceived(cancelPkt) { out.add(it) }
+            delay(50L)
+
+            val cborReply = out.firstOrNull { it[4] == CtapHidFramer.CMD_CBOR.toByte() }
+            assertTrue(cborReply != null)
+            assertEquals(CtapStatus.ERR_KEEPALIVE_CANCEL, cborReply!![7])
+        } finally {
+            cmdScope.cancel()
+        }
     }
 }

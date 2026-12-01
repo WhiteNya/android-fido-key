@@ -34,7 +34,7 @@ class ClientPinHandler(
         activeToken = null
     }
 
-    fun handle(params: CborValue.CborMap): CborValue.CborMap {
+    fun handle(params: CborValue.CborMap): CborValue.CborMap? {
         val subCommand = params[2L]?.asInt()
             ?: throw CtapException(CtapStatus.ERR_MISSING_PARAMETER, "Missing ClientPIN subCommand")
         val protocol = params[1L]?.asInt()
@@ -72,7 +72,7 @@ class ClientPinHandler(
 
                 val pinHash = CtapCrypto.sha256(pinBytes).copyOf(16)
                 store.updatePinState(PinState(pinHash = pinHash, pinRetries = MAX_PIN_RETRIES))
-                Cbor.mapOf()
+                null
             }
 
             SUB_CHANGE_PIN -> {
@@ -99,7 +99,7 @@ class ClientPinHandler(
                 val newHash = CtapCrypto.sha256(newPinBytes).copyOf(16)
                 store.updatePinState(PinState(pinHash = newHash, pinRetries = MAX_PIN_RETRIES))
                 activeToken = null
-                Cbor.mapOf()
+                null
             }
 
             SUB_GET_PIN_TOKEN, SUB_GET_PIN_UV_AUTH_TOKEN_USING_PIN_WITH_PERMISSIONS -> {

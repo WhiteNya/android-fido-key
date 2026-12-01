@@ -1,6 +1,7 @@
 package dev.antigravity.fidokey.transport.usb
 
 import android.content.Context
+import android.util.Log
 import dev.antigravity.fidokey.protocol.CtapHidFramer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,12 +17,15 @@ import java.io.OutputStream
 class HidgBridge(
     private val context: Context,
     private val devicePath: String,
-    private val framer: CtapHidFramer,
+    private val framerFactory: (CoroutineScope, (String) -> Unit) -> CtapHidFramer,
     private val onError: (String) -> Unit,
     private val onUnexpectedExit: (Int) -> Unit = {},
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeMutex = Mutex()
+    private val framer = framerFactory(scope) { msg ->
+        Log.d(TAG, msg)
+    }
 
     @Volatile
     private var process: Process? = null
@@ -34,6 +38,7 @@ class HidgBridge(
     fun start() {
         val apkPath = context.packageCodePath
         val cmd = "CLASSPATH='$apkPath' app_process / dev.antigravity.fidokey.transport.usb.HidgRelayMain '$devicePath'"
+        Log.d(TAG, "Starting HidgRelayMain on $devicePath")
         val proc = ProcessBuilder("su", "-c", cmd)
             .redirectErrorStream(false)
             .start()
@@ -44,6 +49,7 @@ class HidgBridge(
             runCatching {
                 proc.errorStream.bufferedReader().forEachLine { line ->
                     if (line.isNotBlank() && !stopped) {
+                        Log.w(TAG, "relay stderr: $line")
                         onError(line)
                     }
                 }
@@ -52,6 +58,7 @@ class HidgBridge(
 
         scope.launch {
             val code = runCatching { proc.waitFor() }.getOrDefault(-1)
+            Log.w(TAG, "HidgRelayMain exited with code=$code stopped=$stopped")
             if (!stopped) {
                 onUnexpectedExit(code)
             }
@@ -69,6 +76,7 @@ class HidgBridge(
                 }
             } catch (e: Exception) {
                 if (!stopped) {
+                    Log.w(TAG, "readJob stopped: ${e.message}")
                     onError("USB HID 橋接中斷: ${e.message}")
                 }
             }
@@ -101,5 +109,9 @@ class HidgBridge(
             offset += n
         }
         return true
+    }
+
+    companion object {
+        private const val TAG = "HidgBridge"
     }
 }

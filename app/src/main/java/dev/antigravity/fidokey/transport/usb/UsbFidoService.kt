@@ -5,23 +5,31 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import dev.antigravity.fidokey.FidoApplication
 import dev.antigravity.fidokey.R
 import dev.antigravity.fidokey.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 sealed interface UsbServiceState {
     data object Stopped : UsbServiceState
@@ -32,13 +40,40 @@ sealed interface UsbServiceState {
 
 class UsbFidoService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val restartMutex = Mutex()
     private lateinit var controller: UsbGadgetController
+
+    @Volatile
     private var bridge: HidgBridge? = null
+    @Volatile
+    private var shuttingDown = false
+    @Volatile
+    private var lastBridgeStartMs = 0L
+    private var pendingRestartJob: Job? = null
+
+    private val usbStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (shuttingDown) return
+            val connected = intent?.getBooleanExtra("connected", false) ?: false
+            if (!connected) return
+            val elapsed = System.currentTimeMillis() - lastBridgeStartMs
+            if (elapsed > 2500L && _stateFlow.value is UsbServiceState.Running) {
+                Log.d(TAG, "USB_STATE connected=true (elapsed=${elapsed}ms); scheduling bridge refresh")
+                scheduleBridgeRestart(delayMs = 600L)
+            }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
         controller = UsbGadgetController(this)
         ensureNotificationChannel()
+        ContextCompat.registerReceiver(
+            this,
+            usbStateReceiver,
+            IntentFilter("android.hardware.usb.action.USB_STATE"),
+            ContextCompat.RECEIVER_EXPORTED,
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -64,43 +99,74 @@ class UsbFidoService : Service() {
 
         _stateFlow.value = UsbServiceState.Starting
         serviceScope.launch {
-            val enableRes = controller.enableFidoGadget()
-            enableRes.fold(
-                onSuccess = { node ->
-                    val app = application as FidoApplication
-                    val framer = app.createCtapHidFramer()
-                    val newBridge = HidgBridge(
-                        context = this@UsbFidoService,
-                        devicePath = node,
-                        framer = framer,
-                        onError = { msg ->
-                            _lastErrorFlow.value = msg
-                        },
-                        onUnexpectedExit = { code ->
-                            val msg = _lastErrorFlow.value ?: "HID 橋接程序意外結束 (code=$code)"
-                            _lastErrorFlow.value = msg
-                            _stateFlow.value = UsbServiceState.Error(msg)
-                            stopSelf()
-                        },
-                    )
-                    newBridge.start()
-                    bridge = newBridge
-                    _lastErrorFlow.value = null
-                    _stateFlow.value = UsbServiceState.Running(node)
-                    updateNotification("USB-C FIDO2 金鑰運作中 ($node)")
-                },
-                onFailure = { err ->
-                    val msg = err.message ?: "啟用失敗"
-                    _lastErrorFlow.value = msg
-                    _stateFlow.value = UsbServiceState.Error(msg)
-                    stopSelf()
-                },
-            )
+            restartBridgeLocked(isInitialStart = true)
         }
         return START_STICKY
     }
 
+    private fun scheduleBridgeRestart(delayMs: Long) {
+        if (shuttingDown) return
+        pendingRestartJob?.cancel()
+        pendingRestartJob = serviceScope.launch {
+            delay(delayMs)
+            if (!shuttingDown) {
+                restartBridgeLocked(isInitialStart = false)
+            }
+        }
+    }
+
+    private suspend fun restartBridgeLocked(isInitialStart: Boolean) = restartMutex.withLock {
+        if (shuttingDown) return
+        bridge?.stop()
+        bridge = null
+
+        val enableRes = controller.enableFidoGadget()
+        enableRes.fold(
+            onSuccess = { node ->
+                val app = application as FidoApplication
+                val newBridge = HidgBridge(
+                    context = this@UsbFidoService,
+                    devicePath = node,
+                    framerFactory = { cmdScope, logFn ->
+                        app.createCtapHidFramer(commandScope = cmdScope, onLog = logFn)
+                    },
+                    onError = { msg ->
+                        if (!msg.contains("reopening", ignoreCase = true) &&
+                            !msg.contains("stat failed", ignoreCase = true)
+                        ) {
+                            _lastErrorFlow.value = msg
+                        }
+                    },
+                    onUnexpectedExit = { code ->
+                        if (!shuttingDown) {
+                            Log.w(TAG, "Bridge exited unexpectedly (code=$code); scheduling auto-reopen")
+                            scheduleBridgeRestart(delayMs = 500L)
+                        }
+                    },
+                )
+                lastBridgeStartMs = System.currentTimeMillis()
+                newBridge.start()
+                bridge = newBridge
+                _lastErrorFlow.value = null
+                _stateFlow.value = UsbServiceState.Running(node)
+                updateNotification("USB-C FIDO2 金鑰運作中 ($node)")
+                if (!isInitialStart) {
+                    Log.d(TAG, "Bridge cleanly reopened on $node")
+                }
+            },
+            onFailure = { err ->
+                val msg = err.message ?: "啟用失敗"
+                _lastErrorFlow.value = msg
+                _stateFlow.value = UsbServiceState.Error(msg)
+                stopSelf()
+            },
+        )
+    }
+
     override fun onDestroy() {
+        shuttingDown = true
+        pendingRestartJob?.cancel()
+        runCatching { unregisterReceiver(usbStateReceiver) }
         bridge?.stop()
         bridge = null
         controller.disableFidoGadget()
@@ -152,6 +218,7 @@ class UsbFidoService : Service() {
     }
 
     companion object {
+        private const val TAG = "UsbFidoService"
         const val ACTION_START = "dev.antigravity.fidokey.USB_START"
         const val ACTION_STOP = "dev.antigravity.fidokey.USB_STOP"
         private const val CHANNEL_ID = "usb_fido_service"

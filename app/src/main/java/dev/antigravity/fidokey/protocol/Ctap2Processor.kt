@@ -81,16 +81,13 @@ class Ctap2Processor(
                 CborValue.CborText("U2F_V2"),
             ),
         )
-        val extensions = CborValue.CborArray(
-            listOf(
-                CborValue.CborText("credProtect"),
-            ),
-        )
+        val extensions = CborValue.CborArray(emptyList())
         val options = Cbor.mapOf(
             CborValue.CborText("rk") to CborValue.CborBool(true),
             CborValue.CborText("up") to CborValue.CborBool(true),
             CborValue.CborText("clientPin") to CborValue.CborBool(pinSet),
             CborValue.CborText("credMgmt") to CborValue.CborBool(true),
+            CborValue.CborText("pinUvAuthToken") to CborValue.CborBool(true),
             CborValue.CborText("uv") to CborValue.CborBool(false),
         )
         val pinProtocols = CborValue.CborArray(
@@ -121,7 +118,6 @@ class Ctap2Processor(
             Cbor.int(8) to Cbor.int(128), // maxCredentialIdLength
             Cbor.int(9) to transports,
             Cbor.int(10) to algorithms,
-            Cbor.int(15) to Cbor.int(100), // maxSerializedLargeBlobArray / remaining resident slots hint
         )
     }
 
@@ -164,6 +160,22 @@ class Ctap2Processor(
 
         val pinUvAuthParam = params[8L]?.let { it as? CborValue.CborBytes }?.value
         val pinUvAuthProtocol = params[9L]?.asInt()
+        if (pinUvAuthParam != null && pinUvAuthParam.isEmpty()) {
+            upVerifier.requestApproval(
+                ApprovalRequest(
+                    action = ApprovalAction.MAKE_CREDENTIAL,
+                    rpId = rpId,
+                    rpName = rpName,
+                    userName = userName ?: userDisplayName,
+                    transport = transport,
+                ),
+            )
+            if (store.getPinState().isPinSet) {
+                throw CtapException(CtapStatus.ERR_PIN_INVALID)
+            } else {
+                throw CtapException(CtapStatus.ERR_PIN_NOT_SET)
+            }
+        }
         pinHandler.verifyPinUvAuthParam(
             protocol = pinUvAuthProtocol,
             pinUvAuthParam = pinUvAuthParam,
@@ -265,6 +277,24 @@ class Ctap2Processor(
 
         val pinUvAuthParam = params[6L]?.let { it as? CborValue.CborBytes }?.value
         val pinUvAuthProtocol = params[7L]?.asInt()
+        if (pinUvAuthParam != null && pinUvAuthParam.isEmpty()) {
+            if (up) {
+                upVerifier.requestApproval(
+                    ApprovalRequest(
+                        action = ApprovalAction.GET_ASSERTION,
+                        rpId = rpId,
+                        rpName = null,
+                        userName = null,
+                        transport = transport,
+                    ),
+                )
+            }
+            if (store.getPinState().isPinSet) {
+                throw CtapException(CtapStatus.ERR_PIN_INVALID)
+            } else {
+                throw CtapException(CtapStatus.ERR_PIN_NOT_SET)
+            }
+        }
         val pinVerified = pinHandler.verifyPinUvAuthParam(
             protocol = pinUvAuthProtocol,
             pinUvAuthParam = pinUvAuthParam,
@@ -390,7 +420,7 @@ class Ctap2Processor(
         return CborValue.CborMap(entries)
     }
 
-    private fun handleCredentialManagement(params: CborValue.CborMap): CborValue.CborMap {
+    private fun handleCredentialManagement(params: CborValue.CborMap): CborValue.CborMap? {
         val subCommand = params[1L]?.asInt()
             ?: throw CtapException(CtapStatus.ERR_MISSING_PARAMETER)
         val subParams = params[2L] as? CborValue.CborMap
@@ -462,7 +492,7 @@ class Ctap2Processor(
                     ?: throw CtapException(CtapStatus.ERR_MISSING_PARAMETER)
                 val deleted = store.deleteCredential(credId)
                 if (!deleted) throw CtapException(CtapStatus.ERR_NO_CREDENTIALS)
-                Cbor.mapOf()
+                null
             }
 
             else -> throw CtapException(CtapStatus.ERR_INVALID_COMMAND)

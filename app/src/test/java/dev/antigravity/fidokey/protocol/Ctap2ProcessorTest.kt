@@ -29,9 +29,12 @@ class Ctap2ProcessorTest {
         assertTrue(versions.contains("FIDO_2_1"))
         assertTrue(versions.contains("U2F_V2"))
         assertArrayEquals(store.getAaguid(), map[3L]!!.asBytes())
+        assertTrue(map[2L]!!.asArray().items.isEmpty())
+        assertEquals(null, map[15L])
         val options = map[4L]!!.asMap()
         assertEquals(true, options["rk"]?.asBool())
         assertEquals(true, options["credMgmt"]?.asBool())
+        assertEquals(true, options["pinUvAuthToken"]?.asBool())
         assertEquals(false, options["clientPin"]?.asBool())
     }
 
@@ -148,7 +151,7 @@ class Ctap2ProcessorTest {
             Cbor.int(5) to CborValue.CborBytes(newPinEnc),
         )
         val setResp = proc.process(byteArrayOf(CtapCmd.CLIENT_PIN) + Cbor.encode(setPinCmd), TransportType.USB)
-        assertEquals(CtapStatus.OK, setResp[0])
+        assertArrayEquals(byteArrayOf(CtapStatus.OK), setResp)
 
         // 3. MakeCredential without pinUvAuthParam must fail with ERR_PIN_REQUIRED
         val cdh = CtapCrypto.sha256("cdh".toByteArray())
@@ -233,5 +236,35 @@ class Ctap2ProcessorTest {
         val metaResp = proc.process(byteArrayOf(CtapCmd.CREDENTIAL_MANAGEMENT) + Cbor.encode(metaCmd), TransportType.USB)
         assertEquals(CtapStatus.OK, metaResp[0])
         assertEquals(1L, Cbor.decode(metaResp.copyOfRange(1, metaResp.size)).asMap()[1L]?.asLong())
+    }
+
+    @Test
+    fun zeroLengthPinUvAuthParamReturnsPinNotSetOrPinInvalidAfterUp() = runBlocking {
+        val (proc, _, pinHandler) = processor(approved = true)
+        val mcZeroPin = Cbor.mapOf(
+            Cbor.int(1) to CborValue.CborBytes(ByteArray(32)),
+            Cbor.int(2) to Cbor.mapOf(CborValue.CborText("id") to CborValue.CborText("zero.test")),
+            Cbor.int(3) to Cbor.mapOf(CborValue.CborText("id") to CborValue.CborBytes(byteArrayOf(1))),
+            Cbor.int(4) to CborValue.CborArray(
+                listOf(
+                    Cbor.mapOf(
+                        CborValue.CborText("type") to CborValue.CborText("public-key"),
+                        CborValue.CborText("alg") to Cbor.int(-7),
+                    ),
+                ),
+            ),
+            Cbor.int(8) to CborValue.CborBytes(ByteArray(0)),
+            Cbor.int(9) to Cbor.int(2),
+        )
+        assertEquals(
+            CtapStatus.ERR_PIN_NOT_SET,
+            proc.process(byteArrayOf(CtapCmd.MAKE_CREDENTIAL) + Cbor.encode(mcZeroPin), TransportType.USB)[0],
+        )
+
+        pinHandler.setLocalPin("1234")
+        assertEquals(
+            CtapStatus.ERR_PIN_INVALID,
+            proc.process(byteArrayOf(CtapCmd.MAKE_CREDENTIAL) + Cbor.encode(mcZeroPin), TransportType.USB)[0],
+        )
     }
 }

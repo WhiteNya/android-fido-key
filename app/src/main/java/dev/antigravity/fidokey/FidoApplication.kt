@@ -8,6 +8,7 @@ import dev.antigravity.fidokey.protocol.NfcApduHandler
 import dev.antigravity.fidokey.protocol.U2fProcessor
 import dev.antigravity.fidokey.ui.UserPresenceCoordinator
 import dev.antigravity.fidokey.vault.EncryptedVaultStore
+import kotlinx.coroutines.CoroutineScope
 
 class FidoApplication : Application() {
     lateinit var store: EncryptedVaultStore
@@ -33,9 +34,14 @@ class FidoApplication : Application() {
         nfcApduHandler = NfcApduHandler(ctap2Processor, u2fProcessor)
     }
 
-    fun createCtapHidFramer(): CtapHidFramer = CtapHidFramer(
+    fun createCtapHidFramer(
+        commandScope: CoroutineScope? = null,
+        onLog: (String) -> Unit = {},
+    ): CtapHidFramer = CtapHidFramer(
         ctap2Processor = ctap2Processor,
         u2fProcessor = u2fProcessor,
         onCancel = { approvalCoordinator.cancelActive() },
+        commandScope = commandScope,
+        onLog = onLog,
     )
 }
