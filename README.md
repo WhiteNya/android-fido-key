@@ -37,6 +37,14 @@ Turn an Android phone into a **daily-use USB-C + NFC FIDO2 / Passkey + U2F hardw
   - Instant unlocked-screen NFC tap confirmation with Apple Pay-style synthesized dual-tone media chime + hardware-prebaked linear-motor haptic feedback
   - Jetpack Compose Material 3 UI (Status, Passkey Manager, Settings) + Quick Settings Tile
 
+## Screenshots
+
+| Status & Diagnostics | Passkey Manager | Settings & Backup |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/status.png" width="240" alt="Status & Diagnostics" /> | <img src="docs/screenshots/passkeys.png" width="240" alt="Passkey Manager" /> | <img src="docs/screenshots/settings.png" width="240" alt="Settings & Backup" /> |
+
+*(Tested with Google, Microsoft, Meta, X, Discord, Telegram, Windows 11, Linux, and iPhone Safari NFC.)*
+
 ## Architecture
 
 ```mermaid

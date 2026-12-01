@@ -37,6 +37,14 @@
   - NFC 靠卡通過時播放類 Apple Pay 的合成雙音階媒體音效與線性馬達（`EFFECT_HEAVY_CLICK`）震動回饋
   - Jetpack Compose Material 3 介面（狀態、金鑰管理、設定）＋ 通知欄快速開關（Quick Settings Tile）
 
+## 畫面預覽
+
+| 狀態與環境診斷 | Passkey 金鑰管理 | 設定與加密備份 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/status.png" width="240" alt="狀態與環境診斷" /> | <img src="docs/screenshots/passkeys.png" width="240" alt="Passkey 金鑰管理" /> | <img src="docs/screenshots/settings.png" width="240" alt="設定與加密備份" /> |
+
+*（已實測通過 Google、Microsoft、Meta、X、Discord、Telegram、Windows 11、Linux 與 iPhone Safari NFC。）*
+
 ## 系統架構
 
 ```mermaid
