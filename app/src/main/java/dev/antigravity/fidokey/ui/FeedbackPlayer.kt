@@ -43,7 +43,7 @@ object FeedbackPlayer {
             val effect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val attrs = VibrationAttributes.Builder()
-                    .setUsage(VibrationAttributes.USAGE_TOUCH)
+                    .setUsage(VibrationAttributes.USAGE_ALARM)
                     .build()
                 vibrator.vibrate(effect, attrs)
             } else {
@@ -81,11 +81,13 @@ object FeedbackPlayer {
                     }
             }
 
-            // Fire second hardware-prebaked click in sync with the second chime note (125ms)
+            // Fire second & third hardware-prebaked clicks at 125ms and 165ms for a solid linear-motor punch
             Thread.sleep((NOTE1_MS + GAP_MS).toLong())
             vibratePrebakedHeavyClick(vibrator)
+            Thread.sleep(40L)
+            vibratePrebakedHeavyClick(vibrator)
 
-            val remainingMs = (samples.size * 1000L) / SAMPLE_RATE - (NOTE1_MS + GAP_MS) + 60L
+            val remainingMs = (samples.size * 1000L) / SAMPLE_RATE - (NOTE1_MS + GAP_MS + 40) + 60L
             if (remainingMs > 0) {
                 Thread.sleep(remainingMs)
             }

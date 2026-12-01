@@ -634,24 +634,27 @@ private fun SettingsTab(
     ) {
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text("NFC 靠卡即確認（推薦）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(
-                            "手機解鎖時靠卡直接通過並短震提示，避免彈出指紋視窗時 iPhone NFC 感應逾時。",
-                            style = MaterialTheme.typography.bodySmall,
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text("NFC 靠卡即確認（推薦）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                "手機解鎖時靠卡直接通過並短震提示，避免彈出指紋視窗時 iPhone NFC 感應逾時。",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        Switch(
+                            checked = nfcAutoApprove,
+                            onCheckedChange = onToggleNfcAutoApprove,
                         )
                     }
-                    Switch(
-                        checked = nfcAutoApprove,
-                        onCheckedChange = onToggleNfcAutoApprove,
-                    )
+                    OutlinedButton(onClick = { FeedbackPlayer.playSuccess(context) }) {
+                        Text("測試音效與震動")
+                    }
                 }
             }
         }
