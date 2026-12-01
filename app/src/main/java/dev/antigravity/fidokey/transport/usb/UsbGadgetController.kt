@@ -94,6 +94,8 @@ class UsbGadgetController(private val context: Context) {
               cat "${descFile.absolutePath}" > "${'$'}F/report_desc"
             fi
             if [ ! -L "${'$'}C/f_fido" ]; then
+              pkill -f HidgRelayMain 2>/dev/null || true
+              sleep 0.2
               echo "" > "${'$'}G/UDC" || true
               ln -s "${'$'}F" "${'$'}C/f_fido"
               echo "${'$'}UDC" > "${'$'}G/UDC"
@@ -143,6 +145,8 @@ class UsbGadgetController(private val context: Context) {
             G=/config/usb_gadget/g1
             C=${'$'}G/configs/b.1
             if [ -L "${'$'}C/f_fido" ]; then
+              pkill -f HidgRelayMain 2>/dev/null || true
+              sleep 0.2
               UDC=$(cat "${'$'}G/UDC" 2>/dev/null || true)
               if [ -z "${'$'}UDC" ]; then
                 UDC=$(ls /sys/class/udc 2>/dev/null | head -n 1)

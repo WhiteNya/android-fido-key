@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.TimeUnit
 
 class HidgBridge(
     private val context: Context,
@@ -37,7 +38,7 @@ class HidgBridge(
 
     fun start() {
         val apkPath = context.packageCodePath
-        val cmd = "CLASSPATH='$apkPath' app_process / dev.antigravity.fidokey.transport.usb.HidgRelayMain '$devicePath'"
+        val cmd = "CLASSPATH='$apkPath' exec app_process / dev.antigravity.fidokey.transport.usb.HidgRelayMain '$devicePath'"
         Log.d(TAG, "Starting HidgRelayMain on $devicePath")
         val proc = ProcessBuilder("su", "-c", cmd)
             .redirectErrorStream(false)
@@ -95,7 +96,16 @@ class HidgBridge(
         stopped = true
         readJob?.cancel()
         runCatching { stdinStream?.close() }
-        runCatching { process?.destroy() }
+        val proc = process
+        if (proc != null) {
+            runCatching {
+                proc.destroy()
+                if (!proc.waitFor(400, TimeUnit.MILLISECONDS)) {
+                    proc.destroyForcibly()
+                    proc.waitFor(200, TimeUnit.MILLISECONDS)
+                }
+            }
+        }
         process = null
         stdinStream = null
         scope.cancel()
