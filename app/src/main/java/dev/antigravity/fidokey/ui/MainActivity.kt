@@ -392,7 +392,7 @@ private fun StatusTab(
                                 nfcAdapter == null -> "裝置無 NFC 硬體"
                                 !nfcEnabled -> "手機 NFC 尚未開啟，請於系統設定啟用"
                                 cardEmulationOnlyActive -> "純卡片模擬模式已啟用（已停用讀卡輪詢，避免觸發 iPhone Apple Pay）"
-                                hceRegistered -> "已待命（AID: A0000006472F0001），解鎖螢幕即可靠卡感應"
+                                hceRegistered -> "已待命（AID: A0000006472F0001），點亮螢幕即可靠卡感應（鎖屏可用）"
                                 else -> "HCE 服務已註冊（AID: A0000006472F0001）"
                             },
                             style = MaterialTheme.typography.bodySmall,
@@ -643,7 +643,7 @@ private fun SettingsTab(
                         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                             Text("NFC 靠卡即確認（推薦）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(
-                                "手機解鎖時靠卡直接通過並短震提示，避免彈出指紋視窗時 iPhone NFC 感應逾時。",
+                                "點亮螢幕時靠卡直接通過並響鈴震動提示（鎖屏畫面也可用），避免彈出指紋視窗時 iPhone NFC 感應逾時。",
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
