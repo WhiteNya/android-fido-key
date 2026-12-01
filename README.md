@@ -44,7 +44,7 @@ Turn an Android phone into a **daily-use USB-C + NFC FIDO2 / Passkey + U2F hardw
 
 | Status | Passkeys | Settings | About |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/status.png" width="200" /> | <img src="docs/screenshots/passkeys.png" width="200" /> | <img src="docs/screenshots/settings.png" width="200" /> | <img src="docs/screenshots/about.png" width="200" /> |
+| <img src="docs/screenshots/status.png" width="200" /> | <img src="docs/screenshots/passkeys_v11.png" width="200" /> | <img src="docs/screenshots/settings.png" width="200" /> | <img src="docs/screenshots/about.png" width="200" /> |
 
 *(Tested with Google, Microsoft, Meta, X, Discord, Telegram, Windows 11, Linux, and iPhone Safari NFC.)*
 

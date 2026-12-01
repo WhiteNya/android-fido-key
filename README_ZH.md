@@ -44,7 +44,7 @@
 
 | 狀態 | Passkey 管理 | 設定 | 關於 |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/status.png" width="200" /> | <img src="docs/screenshots/passkeys.png" width="200" /> | <img src="docs/screenshots/settings.png" width="200" /> | <img src="docs/screenshots/about.png" width="200" /> |
+| <img src="docs/screenshots/status.png" width="200" /> | <img src="docs/screenshots/passkeys_v11.png" width="200" /> | <img src="docs/screenshots/settings.png" width="200" /> | <img src="docs/screenshots/about.png" width="200" /> |
 
 *（已實測通過 Google、Microsoft、Meta、X、Discord、Telegram、Windows 11、Linux 與 iPhone Safari NFC。）*
 
