@@ -167,6 +167,7 @@ private fun FidoKeyApp(
     val credentials by app.store.credentialsFlow.collectAsState()
     val pinState by app.store.pinStateFlow.collectAsState()
     val auditEvents by app.store.auditFlow.collectAsState()
+    val nfcAutoApprove by app.approvalCoordinator.nfcAutoApproveFlow.collectAsState()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var diagnostics by remember { mutableStateOf<GadgetDiagnostics?>(null) }
@@ -252,6 +253,10 @@ private fun FidoKeyApp(
             2 -> SettingsTab(
                 modifier = Modifier.padding(padding),
                 pinState = pinState,
+                nfcAutoApprove = nfcAutoApprove,
+                onToggleNfcAutoApprove = { enabled ->
+                    app.approvalCoordinator.setNfcAutoApprove(enabled)
+                },
                 onSetPin = { newPin ->
                     runCatching {
                         app.pinHandler.setLocalPin(newPin)
@@ -563,6 +568,8 @@ private fun PasskeysTab(
 private fun SettingsTab(
     modifier: Modifier,
     pinState: PinState,
+    nfcAutoApprove: Boolean,
+    onToggleNfcAutoApprove: (Boolean) -> Unit,
     onSetPin: (String) -> Unit,
     onClearPin: () -> Unit,
     onExportBackup: suspend (String) -> ByteArray,
@@ -625,6 +632,30 @@ private fun SettingsTab(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text("NFC 靠卡即確認（推薦）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            "手機解鎖時靠卡直接通過並短震提示，避免彈出指紋視窗時 iPhone NFC 感應逾時。",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    Switch(
+                        checked = nfcAutoApprove,
+                        onCheckedChange = onToggleNfcAutoApprove,
+                    )
+                }
+            }
+        }
+
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

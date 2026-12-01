@@ -5,19 +5,33 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import dev.antigravity.fidokey.R
 import dev.antigravity.fidokey.protocol.ApprovalAction
 import dev.antigravity.fidokey.protocol.ApprovalRequest
+import dev.antigravity.fidokey.protocol.TransportType
 import dev.antigravity.fidokey.protocol.UserPresenceVerifier
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 class UserPresenceCoordinator(private val context: Context) : UserPresenceVerifier {
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val queueMutex = Mutex()
+
+    private val _nfcAutoApproveFlow = MutableStateFlow(
+        prefs.getBoolean(KEY_NFC_AUTO_APPROVE, true),
+    )
+    val nfcAutoApproveFlow: StateFlow<Boolean> = _nfcAutoApproveFlow.asStateFlow()
 
     data class PendingSession(
         val id: String,
@@ -33,7 +47,22 @@ class UserPresenceCoordinator(private val context: Context) : UserPresenceVerifi
         ensureNotificationChannel()
     }
 
+    fun setNfcAutoApprove(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_NFC_AUTO_APPROVE, enabled).apply()
+        _nfcAutoApproveFlow.value = enabled
+    }
+
     override suspend fun requestApproval(request: ApprovalRequest): Boolean = queueMutex.withLock {
+        // On NFC, tapping an already-unlocked phone (requireDeviceUnlock="true") acts as physical UP;
+        // waiting for a BiometricPrompt dialog causes iOS's short NFC RF window to expire.
+        if (request.transport == TransportType.NFC &&
+            _nfcAutoApproveFlow.value &&
+            request.action != ApprovalAction.RESET
+        ) {
+            vibrateShort()
+            return@withLock true
+        }
+
         val id = UUID.randomUUID().toString()
         val deferred = CompletableDeferred<Boolean>()
         currentSession = PendingSession(id, request, deferred)
@@ -58,6 +87,19 @@ class UserPresenceCoordinator(private val context: Context) : UserPresenceVerifi
     fun cancelActive() {
         currentSession?.deferred?.complete(false)
         clearNotification()
+    }
+
+    private fun vibrateShort() {
+        runCatching {
+            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                vm?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }
+            vibrator?.vibrate(VibrationEffect.createOneShot(50L, VibrationEffect.DEFAULT_AMPLITUDE))
+        }
     }
 
     private fun launchApprovalUi(sessionId: String, request: ApprovalRequest) {
@@ -122,5 +164,7 @@ class UserPresenceCoordinator(private val context: Context) : UserPresenceVerifi
         private const val APPROVAL_TIMEOUT_MS = 25_000L
         private const val CHANNEL_ID = "fido_approval_prompt"
         private const val NOTIFICATION_ID = 2001
+        private const val PREFS_NAME = "fidokey_prefs"
+        private const val KEY_NFC_AUTO_APPROVE = "nfc_auto_approve"
     }
 }
