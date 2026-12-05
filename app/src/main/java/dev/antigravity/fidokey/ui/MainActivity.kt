@@ -594,7 +594,11 @@ private fun StatusTab(
                                     when (usbState) {
                                         is UsbServiceState.Stopped -> "未啟用（不影響傳檔與充電）"
                                         is UsbServiceState.Starting -> "正在掛載 hid.fido 裝置…"
-                                        is UsbServiceState.Running -> "運作中：${usbState.deviceNode}（已保留 ADB）"
+                                        is UsbServiceState.Running -> if (usbState.usbConnected) {
+                                            "運作中：${usbState.deviceNode}（已保留 ADB）"
+                                        } else {
+                                            "待命中（拔線自動釋放 /dev/hidg0，插上電腦自動重連）"
+                                        }
                                         is UsbServiceState.Error -> "錯誤：${usbState.message}"
                                     },
                                     style = MaterialTheme.typography.bodySmall,

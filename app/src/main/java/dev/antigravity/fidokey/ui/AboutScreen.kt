@@ -164,7 +164,7 @@ fun AboutScreen(
                             )
                             Spacer(Modifier.height(4.dp))
                             MiuixText(
-                                text = "v1.1.0 · Pure Kotlin · MIT Open Source",
+                                text = "v1.1.1 · Pure Kotlin · MIT Open Source",
                                 style = MiuixTheme.textStyles.body2,
                                 color = colors.onSurfaceVariantSummary,
                             )
@@ -348,7 +348,7 @@ fun AboutScreen(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "v1.1.0 · Pure Kotlin · MIT Open Source",
+                            "v1.1.1 · Pure Kotlin · MIT Open Source",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

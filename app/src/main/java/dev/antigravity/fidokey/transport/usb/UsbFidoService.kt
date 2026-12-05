@@ -34,7 +34,7 @@ import kotlinx.coroutines.sync.withLock
 sealed interface UsbServiceState {
     data object Stopped : UsbServiceState
     data object Starting : UsbServiceState
-    data class Running(val deviceNode: String) : UsbServiceState
+    data class Running(val deviceNode: String, val usbConnected: Boolean = true) : UsbServiceState
     data class Error(val message: String) : UsbServiceState
 }
 
@@ -49,17 +49,30 @@ class UsbFidoService : Service() {
     private var shuttingDown = false
     @Volatile
     private var lastBridgeStartMs = 0L
+    @Volatile
+    private var lastDeviceNode: String = "/dev/hidg0"
     private var pendingRestartJob: Job? = null
 
     private val usbStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (shuttingDown) return
             val connected = intent?.getBooleanExtra("connected", false) ?: false
-            if (!connected) return
+            if (!connected) {
+                pendingRestartJob?.cancel()
+                pendingRestartJob = null
+                if (bridge != null || (_stateFlow.value as? UsbServiceState.Running)?.usbConnected == true) {
+                    Log.d(TAG, "USB_STATE connected=false; stopping bridge to release $lastDeviceNode")
+                    serviceScope.launch {
+                        stopBridgeForDisconnectLocked()
+                    }
+                }
+                return
+            }
             val elapsed = System.currentTimeMillis() - lastBridgeStartMs
-            if (elapsed > 2500L && _stateFlow.value is UsbServiceState.Running) {
-                Log.d(TAG, "USB_STATE connected=true (elapsed=${elapsed}ms); scheduling bridge refresh")
-                scheduleBridgeRestart(delayMs = 600L)
+            val currentState = _stateFlow.value
+            if (currentState is UsbServiceState.Running && (bridge == null || elapsed > 2500L)) {
+                Log.d(TAG, "USB_STATE connected=true (elapsed=${elapsed}ms, bridgeNull=${bridge == null}); scheduling bridge start")
+                scheduleBridgeRestart(delayMs = 500L)
             }
         }
     }
@@ -115,6 +128,28 @@ class UsbFidoService : Service() {
         }
     }
 
+    private fun isUsbConnected(): Boolean {
+        val sticky = runCatching {
+            ContextCompat.registerReceiver(
+                this,
+                null,
+                IntentFilter("android.hardware.usb.action.USB_STATE"),
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+        }.getOrNull()
+        return sticky?.getBooleanExtra("connected", false) == true
+    }
+
+    private suspend fun stopBridgeForDisconnectLocked() = restartMutex.withLock {
+        if (shuttingDown) return@withLock
+        bridge?.stop()
+        bridge = null
+        if (_stateFlow.value is UsbServiceState.Running) {
+            _stateFlow.value = UsbServiceState.Running(lastDeviceNode, usbConnected = false)
+            updateNotification("USB-C 金鑰待命中（請插入電腦）")
+        }
+    }
+
     private suspend fun restartBridgeLocked(isInitialStart: Boolean) = restartMutex.withLock {
         if (shuttingDown) return
         bridge?.stop()
@@ -123,6 +158,14 @@ class UsbFidoService : Service() {
         val enableRes = controller.enableFidoGadget()
         enableRes.fold(
             onSuccess = { node ->
+                lastDeviceNode = node
+                if (!isUsbConnected()) {
+                    _lastErrorFlow.value = null
+                    _stateFlow.value = UsbServiceState.Running(node, usbConnected = false)
+                    updateNotification("USB-C 金鑰待命中（請插入電腦）")
+                    Log.d(TAG, "USB disconnected; standing by without holding $node open")
+                    return@fold
+                }
                 val app = application as FidoApplication
                 val newBridge = HidgBridge(
                     context = this@UsbFidoService,
@@ -139,8 +182,15 @@ class UsbFidoService : Service() {
                     },
                     onUnexpectedExit = { code ->
                         if (!shuttingDown) {
-                            Log.w(TAG, "Bridge exited unexpectedly (code=$code); scheduling auto-reopen")
-                            scheduleBridgeRestart(delayMs = 500L)
+                            if (isUsbConnected()) {
+                                Log.w(TAG, "Bridge exited unexpectedly (code=$code); scheduling auto-reopen")
+                                scheduleBridgeRestart(delayMs = 500L)
+                            } else {
+                                Log.d(TAG, "Bridge exited on disconnect (code=$code); entering standby")
+                                serviceScope.launch {
+                                    stopBridgeForDisconnectLocked()
+                                }
+                            }
                         }
                     },
                 )
@@ -148,7 +198,7 @@ class UsbFidoService : Service() {
                 newBridge.start()
                 bridge = newBridge
                 _lastErrorFlow.value = null
-                _stateFlow.value = UsbServiceState.Running(node)
+                _stateFlow.value = UsbServiceState.Running(node, usbConnected = true)
                 updateNotification("USB-C FIDO2 金鑰運作中 ($node)")
                 if (!isInitialStart) {
                     Log.d(TAG, "Bridge cleanly reopened on $node")

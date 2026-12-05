@@ -197,7 +197,7 @@ fun MiuixStatusTab(
                                 Column {
                                     Text(
                                         text = when (usbState) {
-                                            is UsbServiceState.Running -> "USB-C 金鑰運作中"
+                                            is UsbServiceState.Running -> if (usbState.usbConnected) "USB-C 金鑰運作中" else "USB-C 金鑰待插線"
                                             is UsbServiceState.Starting -> "正在掛載 USB HID…"
                                             is UsbServiceState.Error -> "USB-C 啟動異常"
                                             is UsbServiceState.Stopped -> "USB-C 金鑰待命"
@@ -209,7 +209,11 @@ fun MiuixStatusTab(
                                     Spacer(Modifier.height(2.dp))
                                     Text(
                                         text = when (usbState) {
-                                            is UsbServiceState.Running -> "${usbState.deviceNode} · 已保留 ADB 調試"
+                                            is UsbServiceState.Running -> if (usbState.usbConnected) {
+                                                "${usbState.deviceNode} · 已保留 ADB 調試"
+                                            } else {
+                                                "待命中（拔線自動釋放 /dev/hidg0，插上電腦自動重連）"
+                                            }
                                             is UsbServiceState.Starting -> "正在配置 KernelSU ConfigFS hid.fido…"
                                             is UsbServiceState.Error -> usbState.message
                                             is UsbServiceState.Stopped -> "點擊右側開關以啟用實體金鑰（平時不影響充電與傳檔）"
