@@ -497,10 +497,12 @@ fun MiuixSettingsTab(
     pinState: PinState,
     nfcAutoApprove: Boolean,
     usbAutoApprove: Boolean,
+    notifyOnVerify: Boolean,
     feedbackConfig: FeedbackConfig,
     appearance: AppearanceConfig,
     onToggleNfcAutoApprove: (Boolean) -> Unit,
     onToggleUsbAutoApprove: (Boolean) -> Unit,
+    onToggleNotifyOnVerify: (Boolean) -> Unit,
     onUpdateFeedback: ((FeedbackConfig) -> FeedbackConfig) -> Unit,
     onTestFeedback: (FeedbackConfig) -> Unit,
     onUpdateAppearance: ((AppearanceConfig) -> AppearanceConfig) -> Unit,
@@ -606,6 +608,13 @@ fun MiuixSettingsTab(
                         onCheckedChange = onToggleUsbAutoApprove,
                         title = "USB-C 免生物辨識確認",
                         summary = "開啟後即使手機鎖屏或黑屏，插上電腦也能直接通過驗證（建議搭配 FIDO2 PIN）。",
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SuperSwitch(
+                        checked = notifyOnVerify,
+                        onCheckedChange = onToggleNotifyOnVerify,
+                        title = "驗證完成後發送通知",
+                        summary = "每次透過 USB-C 或 NFC 完成註冊／登入驗證後，推送一則 App 通知紀錄。",
                     )
                 }
             }

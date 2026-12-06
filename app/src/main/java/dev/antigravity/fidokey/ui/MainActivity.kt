@@ -224,6 +224,7 @@ private fun FidoKeyApp(
     val auditEvents by app.store.auditFlow.collectAsState()
     val nfcAutoApprove by app.approvalCoordinator.nfcAutoApproveFlow.collectAsState()
     val usbAutoApprove by app.approvalCoordinator.usbAutoApproveFlow.collectAsState()
+    val notifyOnVerify by app.verificationNotifier.enabledFlow.collectAsState()
     val feedbackConfig by app.feedbackSettings.configFlow.collectAsState()
 
     var showAboutScreen by remember { mutableStateOf(false) }
@@ -368,10 +369,12 @@ private fun FidoKeyApp(
                         pinState = pinState,
                         nfcAutoApprove = nfcAutoApprove,
                         usbAutoApprove = usbAutoApprove,
+                        notifyOnVerify = notifyOnVerify,
                         feedbackConfig = feedbackConfig,
                         appearance = appearance,
                         onToggleNfcAutoApprove = { app.approvalCoordinator.setNfcAutoApprove(it) },
                         onToggleUsbAutoApprove = { app.approvalCoordinator.setUsbAutoApprove(it) },
+                        onToggleNotifyOnVerify = { app.verificationNotifier.setEnabled(it) },
                         onUpdateFeedback = { app.feedbackSettings.update(it) },
                         onTestFeedback = { FeedbackPlayer.play(context, it) },
                         onUpdateAppearance = { app.appearanceSettings.update(it) },
@@ -423,10 +426,12 @@ private fun FidoKeyApp(
                             pinState = pinState,
                             nfcAutoApprove = nfcAutoApprove,
                             usbAutoApprove = usbAutoApprove,
+                            notifyOnVerify = notifyOnVerify,
                             feedbackConfig = feedbackConfig,
                             appearance = appearance,
                             onToggleNfcAutoApprove = { app.approvalCoordinator.setNfcAutoApprove(it) },
                             onToggleUsbAutoApprove = { app.approvalCoordinator.setUsbAutoApprove(it) },
+                            onToggleNotifyOnVerify = { app.verificationNotifier.setEnabled(it) },
                             onUpdateFeedback = { app.feedbackSettings.update(it) },
                             onTestFeedback = { FeedbackPlayer.play(context, it) },
                             onUpdateAppearance = { app.appearanceSettings.update(it) },
@@ -825,10 +830,12 @@ private fun SettingsTab(
     pinState: PinState,
     nfcAutoApprove: Boolean,
     usbAutoApprove: Boolean,
+    notifyOnVerify: Boolean,
     feedbackConfig: FeedbackConfig,
     appearance: AppearanceConfig,
     onToggleNfcAutoApprove: (Boolean) -> Unit,
     onToggleUsbAutoApprove: (Boolean) -> Unit,
+    onToggleNotifyOnVerify: (Boolean) -> Unit,
     onUpdateFeedback: ((FeedbackConfig) -> FeedbackConfig) -> Unit,
     onTestFeedback: (FeedbackConfig) -> Unit,
     onUpdateAppearance: ((AppearanceConfig) -> AppearanceConfig) -> Unit,
@@ -937,6 +944,27 @@ private fun SettingsTab(
                         Switch(
                             checked = usbAutoApprove,
                             onCheckedChange = onToggleUsbAutoApprove,
+                        )
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text("驗證完成後發送通知", fontWeight = FontWeight.Medium)
+                            Text(
+                                "每次透過 USB-C 或 NFC 完成註冊／登入驗證後，推送一則 App 通知紀錄。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = notifyOnVerify,
+                            onCheckedChange = onToggleNotifyOnVerify,
                         )
                     }
                 }

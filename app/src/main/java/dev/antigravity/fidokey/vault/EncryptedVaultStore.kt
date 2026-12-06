@@ -21,7 +21,10 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-class EncryptedVaultStore(context: Context) : CredentialStore {
+class EncryptedVaultStore(
+    context: Context,
+    private val onAuditRecorded: ((AuditEvent) -> Unit)? = null,
+) : CredentialStore {
     private val vaultFile = File(context.filesDir, "vault.enc")
     private val tempFile = File(context.filesDir, "vault.enc.tmp")
     private val lock = Any()
@@ -111,6 +114,7 @@ class EncryptedVaultStore(context: Context) : CredentialStore {
     override fun recordAudit(event: AuditEvent) {
         delegate.recordAudit(event)
         _auditFlow.value = delegate.listAuditEvents()
+        onAuditRecorded?.invoke(event)
     }
 
     override fun listAuditEvents(): List<AuditEvent> = delegate.listAuditEvents()

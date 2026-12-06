@@ -9,6 +9,7 @@ import dev.antigravity.fidokey.protocol.U2fProcessor
 import dev.antigravity.fidokey.ui.AppearanceSettingsStore
 import dev.antigravity.fidokey.ui.FeedbackSettingsStore
 import dev.antigravity.fidokey.ui.UserPresenceCoordinator
+import dev.antigravity.fidokey.ui.VerificationNotifier
 import dev.antigravity.fidokey.vault.EncryptedVaultStore
 import kotlinx.coroutines.CoroutineScope
 
@@ -23,6 +24,8 @@ class FidoApplication : Application() {
         private set
     lateinit var appearanceSettings: AppearanceSettingsStore
         private set
+    lateinit var verificationNotifier: VerificationNotifier
+        private set
     lateinit var ctap2Processor: Ctap2Processor
         private set
     lateinit var u2fProcessor: U2fProcessor
@@ -32,7 +35,11 @@ class FidoApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        store = EncryptedVaultStore(this)
+        verificationNotifier = VerificationNotifier(this)
+        store = EncryptedVaultStore(
+            context = this,
+            onAuditRecorded = { event -> verificationNotifier.notifyVerification(event) },
+        )
         pinHandler = ClientPinHandler(store)
         approvalCoordinator = UserPresenceCoordinator(this)
         feedbackSettings = FeedbackSettingsStore(this)
