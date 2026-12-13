@@ -3,6 +3,8 @@ package dev.antigravity.fidokey.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,6 +46,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -335,12 +340,87 @@ private fun LiquidGlassTabsBar(
             )
         }
 
-        // Unified full-bar gesture container so touching/dragging anywhere along the capsule is fluid
+        // Unified gesture: tap anywhere to select immediately; long-press (>= 220ms) to drag the droplet
+        val barGestureModifier = Modifier.pointerInput(tabsCount, tabWidthPx, totalWidthPx, isLtr) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                var lastPos = down.position
+
+                val lifted = withTimeoutOrNull(220L) {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
+                        lastPos = change.position
+                        if (change.changedToUpIgnoreConsumed()) {
+                            change.consume()
+                            return@withTimeoutOrNull true
+                        }
+                    }
+                    @Suppress("UNREACHABLE_CODE")
+                    false
+                } == true
+
+                if (lifted) {
+                    val target = indexAt(lastPos.x)
+                    currentIndex = target
+                    dampedDragAnimation.animateToValue(target.toFloat())
+                    onTabSelectedState(target)
+                    return@awaitEachGesture
+                }
+
+                // Long-press entered: lift droplet & allow smooth drag across tabs
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                interactiveHighlight.onPress(lastPos)
+                dampedDragAnimation.press()
+                val startIdx = indexAt(lastPos.x)
+                lastHoveredIndex = startIdx
+                dampedDragAnimation.updateValue(startIdx.toFloat())
+
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (change.changedToUpIgnoreConsumed()) {
+                        change.consume()
+                        break
+                    }
+                    val delta = change.positionChange()
+                    if (delta != Offset.Zero) {
+                        change.consume()
+                        lastPos = change.position
+                        interactiveHighlight.onMove(lastPos)
+                        val nextVal = (dampedDragAnimation.targetValue + delta.x / tabWidthPx * if (isLtr) 1f else -1f)
+                            .fastCoerceIn(0f, (tabsCount - 1).toFloat())
+                        dampedDragAnimation.updateValue(nextVal)
+                        val hovered = nextVal.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
+                        if (hovered != lastHoveredIndex) {
+                            lastHoveredIndex = hovered
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                        animationScope.launch {
+                            offsetAnimation.snapTo(offsetAnimation.value + delta.x)
+                        }
+                    }
+                }
+
+                val target = dampedDragAnimation.targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
+                val changed = currentIndex != target
+                currentIndex = target
+                dampedDragAnimation.updateValue(target.toFloat())
+                dampedDragAnimation.release()
+                interactiveHighlight.onRelease()
+                if (changed) {
+                    onTabSelectedState(target)
+                }
+                animationScope.launch {
+                    offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                }
+            }
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(interactiveHighlight.gestureModifier)
-                .then(dampedDragAnimation.modifier),
+                .then(barGestureModifier),
             contentAlignment = Alignment.CenterStart,
         ) {
             // 1. Base Liquid Glass Capsule
