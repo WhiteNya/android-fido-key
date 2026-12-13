@@ -59,6 +59,13 @@ enum class AppLanguage(
     ZH_TW("zh-TW", "zh-TW", R.string.lang_zh_tw),
     ZH_CN("zh-CN", "zh-CN", R.string.lang_zh_cn),
     EN("en", "en", R.string.lang_en),
+    JA("ja", "ja", R.string.lang_ja),
+    KO("ko", "ko", R.string.lang_ko),
+    ES("es", "es", R.string.lang_es),
+    FR("fr", "fr", R.string.lang_fr),
+    DE("de", "de", R.string.lang_de),
+    RU("ru", "ru", R.string.lang_ru),
+    PT("pt", "pt", R.string.lang_pt),
     ;
 
     companion object {

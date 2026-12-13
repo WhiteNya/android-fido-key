@@ -115,9 +115,16 @@
     <string name="style_material_desc">Android dynamic Monet colors with unified layout</string>
     <string name="setting_language">Language</string>
     <string name="lang_system">Follow System</string>
-    <string name="lang_zh_tw">繁體中文</string>
-    <string name="lang_zh_cn">简体中文</string>
-    <string name="lang_en">English</string>
+    <string name="lang_zh_tw" translatable="false">繁體中文</string>
+    <string name="lang_zh_cn" translatable="false">简体中文</string>
+    <string name="lang_en" translatable="false">English</string>
+    <string name="lang_ja" translatable="false">日本語</string>
+    <string name="lang_ko" translatable="false">한국어</string>
+    <string name="lang_es" translatable="false">Español</string>
+    <string name="lang_fr" translatable="false">Français</string>
+    <string name="lang_de" translatable="false">Deutsch</string>
+    <string name="lang_ru" translatable="false">Русский</string>
+    <string name="lang_pt" translatable="false">Português</string>
     <string name="setting_liquid_glass">Liquid Glass Navigation Bar</string>
     <string name="setting_liquid_glass_summary">AGSL lens refraction, vibrancy &amp; tap/long-press draggable droplet</string>
 

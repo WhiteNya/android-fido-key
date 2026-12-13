@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FIDO 보안 키</string>
+    <string name="tile_usb_fido">USB FIDO 키</string>
+    <string name="hce_service_desc">FIDO2 / U2F NFC 하드웨어 보안 키</string>
+    <string name="hce_aid_group_desc">FIDO2 / CTAP2 / U2F</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_status">상태</string>
+    <string name="tab_passkeys">키 (%1$d)</string>
+    <string name="tab_settings">설정</string>
+    <string name="title_home">FIDO2 키</string>
+    <string name="title_passkeys">패스키</string>
+    <string name="title_settings">설정</string>
+    <string name="title_about">앱 정보</string>
+    <string name="cd_back">뒤로</string>
+    <string name="cd_refresh">새로고침</string>
+    <string name="cd_delete">삭제</string>
+    <string name="cd_clear">지우기</string>
+
+    <!-- Home / Status -->
+    <string name="hero_usb_running">USB-C 작동 중</string>
+    <string name="hero_usb_standby">USB-C 대기 중</string>
+    <string name="hero_usb_starting">HID 마운트 중…</string>
+    <string name="hero_usb_stopped">USB-C 비활성화됨</string>
+    <string name="hero_usb_error">USB-C 오류</string>
+    <string name="hero_sub_running">%1$s · ADB 유지</string>
+    <string name="hero_sub_standby">케이블 연결 대기 중 (/dev/hidg0 자동 해제)</string>
+    <string name="hero_sub_starting">KernelSU ConfigFS hid.fido 구성 중…</string>
+    <string name="hero_sub_stopped">카드 또는 스위치를 탭하여 USB-C 키 활성화</string>
+    <string name="hero_badge_usb">USB-C</string>
+    <string name="hero_badge_standby">대기</string>
+    <string name="hero_badge_off">끔</string>
+    <string name="hero_protocol_footer">CTAP 2.1 · Passkey · U2F</string>
+
+    <string name="info_nfc_title">NFC HCE</string>
+    <string name="info_nfc_missing">NFC 하드웨어 없음</string>
+    <string name="info_nfc_disabled">시스템 설정에서 NFC가 꺼져 있습니다</string>
+    <string name="info_nfc_card_only">카드 에뮬레이션 전용 (잠금 화면 지원, Apple Pay 간섭 방지)</string>
+    <string name="info_nfc_ready">준비됨 (AID: A0000006472F0001 · 잠금 화면 켜짐 시 태그 가능)</string>
+    <string name="info_nfc_registered">HCE 등록됨 (AID: A0000006472F0001)</string>
+
+    <string name="info_root_title">KernelSU Root</string>
+    <string name="info_root_checking">확인 중…</string>
+    <string name="info_root_ok">허용됨</string>
+    <string name="info_root_denied">권한 없음</string>
+
+    <string name="info_configfs_title">USB ConfigFS</string>
+    <string name="info_configfs_supported">지원됨 (%1$s)</string>
+    <string name="info_configfs_unsupported">지원되지 않음</string>
+
+    <string name="info_hid_title">FIDO HID 드라이버</string>
+    <string name="info_hid_supported">커널 내장됨</string>
+    <string name="info_hid_unsupported">감지되지 않음</string>
+
+    <string name="section_recent_activity">최근 활동</string>
+    <string name="activity_empty_title">아직 활동 기록이 없습니다</string>
+    <string name="activity_empty_summary">USB-C 또는 NFC로 패스키를 등록/로그인하면 여기에 표시됩니다.</string>
+
+    <!-- Passkeys -->
+    <string name="search_passkeys_placeholder">도메인 또는 계정 검색…</string>
+    <string name="section_saved_keys">저장된 키 (%1$d)</string>
+    <string name="passkeys_empty_title">저장된 패스키가 없습니다</string>
+    <string name="passkeys_empty_summary">지원되는 사이트에서 보안 키를 등록하면 여기에 표시됩니다.</string>
+    <string name="passkeys_no_match_title">일치하는 키가 없습니다</string>
+    <string name="passkeys_no_match_summary">다른 도메인이나 사용자 이름을 입력해 보세요.</string>
+    <string name="passkeys_no_username">사용자 이름 없음</string>
+    <string name="passkeys_type_resident">Passkey (Resident)</string>
+    <string name="passkeys_type_non_resident">Non-resident / U2F</string>
+    <string name="passkeys_meta_fmt">%1$s · 서명 %2$d회 · %3$s</string>
+    <string name="dialog_delete_title">패스키를 삭제하시겠습니까?</string>
+    <string name="dialog_delete_msg">%1$s (%2$s)을(를) 삭제하시겠습니까? 삭제 후에는 이 기기로 로그인할 수 없습니다.</string>
+    <string name="action_delete">삭제</string>
+    <string name="action_cancel">취소</string>
+    <string name="action_confirm">확인</string>
+    <string name="msg_deleted_key">%1$s의 키를 삭제했습니다</string>
+
+    <!-- Settings -->
+    <string name="section_verification">인증 및 알림</string>
+    <string name="setting_nfc_auto_title">NFC 태그 자동 승인 (권장)</string>
+    <string name="setting_nfc_auto_summary">화면이 켜진 상태(잠금 화면 포함)에서 태그 시 즉시 승인하여 iPhone NFC 시간 초과를 방지합니다.</string>
+    <string name="setting_usb_auto_title">USB-C 생체 인증 없이 자동 승인</string>
+    <string name="setting_usb_auto_summary">잠금 또는 화면 꺼짐 상태에서도 USB-C 요청을 승인합니다 (FIDO2 PIN 설정 권장).</string>
+    <string name="setting_notify_title">인증 완료 후 알림</string>
+    <string name="setting_notify_summary">USB-C 또는 NFC 인증 완료 시 조용한 로그 알림을 보냅니다.</string>
+
+    <string name="section_feedback">사운드 및 진동</string>
+    <string name="setting_sound_preset">효과음 프리셋</string>
+    <string name="setting_sound_volume">알림 음량 (미디어)</string>
+    <string name="setting_haptic_strength">리니어 모터 진동 강도</string>
+    <string name="setting_haptic_summary">승인 시 촉각 피드백 강도</string>
+    <string name="btn_test_feedback">사운드 및 진동 테스트</string>
+
+    <string name="sound_apple_pay_label">Apple Pay 듀얼</string>
+    <string name="sound_apple_pay_desc">맑은 차임 E6 → B6</string>
+    <string name="sound_crystal_label">크리스탈 탭</string>
+    <string name="sound_crystal_desc">깔끔한 고주파 단음</string>
+    <string name="sound_chord_label">소프트 코드</string>
+    <string name="sound_chord_desc">따뜻한 상승 삼화음</string>
+    <string name="sound_cyber_label">사이버 펄스</string>
+    <string name="sound_cyber_desc">경쾌한 이중 보안 비프음</string>
+    <string name="sound_silent_label">무음</string>
+    <string name="sound_silent_desc">효과음 없음</string>
+
+    <string name="haptic_off">끔</string>
+    <string name="haptic_light">약하게</string>
+    <string name="haptic_medium">보통</string>
+    <string name="haptic_strong">강하게</string>
+
+    <string name="section_appearance">화면 및 언어</string>
+    <string name="setting_ui_style">UI 스타일</string>
+    <string name="style_miuix_label">Miuix (HyperOS)</string>
+    <string name="style_miuix_desc">HyperOS 네이티브 카드 및 대형 제목 스타일</string>
+    <string name="style_material_label">Material 3 (Monet)</string>
+    <string name="style_material_desc">Android 동적 Monet 색상과 통일된 레이아웃</string>
+    <string name="setting_language">언어 / Language</string>
+    <string name="lang_system">시스템 설정 따르기</string>
+    <string name="setting_liquid_glass">리퀴드 글래스 내비게이션 바</string>
+    <string name="setting_liquid_glass_summary">AGSL 렌즈 굴절, 생동감 및 탭/길게 눌러 드래그 지원</string>
+
+    <string name="section_pin_backup">FIDO2 PIN 및 백업</string>
+    <string name="setting_pin_set">FIDO2 PIN 설정</string>
+    <string name="setting_pin_change">FIDO2 PIN 변경</string>
+    <string name="setting_pin_summary_set">PIN 설정됨 (남은 시도 횟수: %1$d)</string>
+    <string name="setting_pin_summary_unset">미설정 (자동 승인 사용 시 설정 강력 권장)</string>
+    <string name="setting_pin_clear">FIDO2 PIN 제거</string>
+    <string name="setting_pin_clear_summary">로컬 PIN 보호 해제</string>
+    <string name="setting_export">암호화된 백업 내보내기</string>
+    <string name="setting_export_summary">PBKDF2-HMAC-SHA256 + AES-256-GCM 전체 금고 백업</string>
+    <string name="setting_import">백업 가져오기</string>
+    <string name="setting_import_summary">백업 파일에서 패스키와 PIN 복원</string>
+
+    <string name="section_about">정보</string>
+    <string name="setting_about_title">앱 정보</string>
+    <string name="setting_about_summary">크레딧 (Nya White &amp; AI), GitHub 및 Telegram</string>
+
+    <string name="section_danger">위험 작업</string>
+    <string name="setting_reset_title">모든 키 지우기 및 초기화</string>
+    <string name="setting_reset_summary">모든 로컬 패스키와 PIN 영구 삭제</string>
+
+    <!-- Dialogs & Snackbars -->
+    <string name="dialog_pin_title">FIDO2 PIN 설정</string>
+    <string name="dialog_pin_label">4~63자 PIN</string>
+    <string name="dialog_export_title">백업 암호화 비밀번호</string>
+    <string name="dialog_export_label">비밀번호 (안전하게 보관하세요)</string>
+    <string name="dialog_export_btn">저장 위치 선택</string>
+    <string name="dialog_import_title">백업 복호화 비밀번호</string>
+    <string name="dialog_import_warn">주의: 가져오면 현재 로컬 금고 데이터가 덮어씌워집니다.</string>
+    <string name="dialog_import_label">복호화 비밀번호</string>
+    <string name="dialog_import_btn">복원</string>
+    <string name="dialog_reset_title">금고를 초기화하시겠습니까?</string>
+    <string name="dialog_reset_msg">저장된 모든 패스키와 PIN이 영구 삭제되며 백업 없이는 복구할 수 없습니다.</string>
+    <string name="dialog_reset_btn">모두 지우기</string>
+
+    <string name="msg_pin_updated">FIDO2 PIN이 업데이트되었습니다</string>
+    <string name="msg_pin_invalid">PIN은 4~63자여야 합니다</string>
+    <string name="msg_pin_cleared">FIDO2 PIN이 제거되었습니다</string>
+    <string name="msg_vault_reset">모든 패스키와 PIN이 초기화되었습니다</string>
+    <string name="msg_export_ok">암호화된 백업을 내보냈습니다</string>
+    <string name="msg_export_fail">내보내기 실패: %1$s</string>
+    <string name="msg_import_read_fail">백업 파일을 읽을 수 없습니다</string>
+    <string name="msg_import_ok">패스키 %1$d개를 복원했습니다</string>
+    <string name="msg_import_fail">가져오기 실패: %1$s</string>
+    <string name="err_write_file">파일에 쓸 수 없습니다</string>
+
+    <!-- About Screen -->
+    <string name="about_app_title">FIDO2 하드웨어 키</string>
+    <string name="about_version_line">v1.1.1 · Pure Kotlin · MIT Open Source</string>
+    <string name="about_desc">Android 스마트폰을 USB-C (Root ConfigFS) 및 NFC HCE 듀얼 인터페이스 FIDO2 / Passkey / U2F 보안 키로 변환합니다.</string>
+    <string name="about_section_maintainer">제작자 및 관리자</string>
+    <string name="about_role_maintainer">\@WhiteNya · 실기기 테스트 및 제품 디자인</string>
+    <string name="about_github">GitHub 프로필</string>
+    <string name="about_telegram">Telegram</string>
+    <string name="about_section_ai">AI 개발 크레딧</string>
+    <string name="about_ai_desc">아키텍처, CTAP 2.1 / U2F 엔진, USB-HID / NFC HCE 전송 계층 및 UI를 AI가 개발했습니다.</string>
+    <string name="about_section_repo">오픈소스 저장소</string>
+    <string name="about_repo_title">AndroidFidoKey (MIT Open Source)</string>
+</resources>

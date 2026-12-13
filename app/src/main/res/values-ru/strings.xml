@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ключ безопасности FIDO</string>
+    <string name="tile_usb_fido">USB FIDO-ключ</string>
+    <string name="hce_service_desc">Аппаратный ключ безопасности FIDO2 / U2F NFC</string>
+    <string name="hce_aid_group_desc">FIDO2 / CTAP2 / U2F</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_status">Статус</string>
+    <string name="tab_passkeys">Ключи (%1$d)</string>
+    <string name="tab_settings">Настройки</string>
+    <string name="title_home">Ключ FIDO2</string>
+    <string name="title_passkeys">Passkeys</string>
+    <string name="title_settings">Настройки</string>
+    <string name="title_about">О приложении</string>
+    <string name="cd_back">Назад</string>
+    <string name="cd_refresh">Обновить</string>
+    <string name="cd_delete">Удалить</string>
+    <string name="cd_clear">Очистить</string>
+
+    <!-- Home / Status -->
+    <string name="hero_usb_running">USB-C активен</string>
+    <string name="hero_usb_standby">USB-C ожидание</string>
+    <string name="hero_usb_starting">Монтирование HID…</string>
+    <string name="hero_usb_stopped">USB-C отключён</string>
+    <string name="hero_usb_error">Ошибка USB-C</string>
+    <string name="hero_sub_running">%1$s · ADB сохранён</string>
+    <string name="hero_sub_standby">Ожидание кабеля (/dev/hidg0 освобождается)</string>
+    <string name="hero_sub_starting">Настройка KernelSU ConfigFS hid.fido…</string>
+    <string name="hero_sub_stopped">Нажмите на карточку или переключатель для включения USB-C</string>
+    <string name="hero_badge_usb">USB-C</string>
+    <string name="hero_badge_standby">Ожидание</string>
+    <string name="hero_badge_off">Выкл</string>
+    <string name="hero_protocol_footer">CTAP 2.1 · Passkey · U2F</string>
+
+    <string name="info_nfc_title">NFC HCE</string>
+    <string name="info_nfc_missing">Нет модуля NFC</string>
+    <string name="info_nfc_disabled">NFC отключён в системных настройках</string>
+    <string name="info_nfc_card_only">Только эмуляция карты (экран блокировки, без Apple Pay)</string>
+    <string name="info_nfc_ready">Готово (AID: A0000006472F0001 · при включённом экране)</string>
+    <string name="info_nfc_registered">HCE зарегистрирован (AID: A0000006472F0001)</string>
+
+    <string name="info_root_title">KernelSU Root</string>
+    <string name="info_root_checking">Проверка…</string>
+    <string name="info_root_ok">Предоставлен</string>
+    <string name="info_root_denied">Нет доступа</string>
+
+    <string name="info_configfs_title">USB ConfigFS</string>
+    <string name="info_configfs_supported">Поддерживается (%1$s)</string>
+    <string name="info_configfs_unsupported">Не поддерживается</string>
+
+    <string name="info_hid_title">Драйвер FIDO HID</string>
+    <string name="info_hid_supported">Встроен в ядро</string>
+    <string name="info_hid_unsupported">Не обнаружен</string>
+
+    <string name="section_recent_activity">Недавние действия</string>
+    <string name="activity_empty_title">Пока нет действий</string>
+    <string name="activity_empty_summary">Регистрации и входы Passkey по USB-C или NFC появятся здесь.</string>
+
+    <!-- Passkeys -->
+    <string name="search_passkeys_placeholder">Поиск домена или аккаунта…</string>
+    <string name="section_saved_keys">Сохранённые ключи (%1$d)</string>
+    <string name="passkeys_empty_title">Нет сохранённых Passkeys</string>
+    <string name="passkeys_empty_summary">Зарегистрируйте ключ безопасности на поддерживаемом сайте.</string>
+    <string name="passkeys_no_match_title">Ключи не найдены</string>
+    <string name="passkeys_no_match_summary">Попробуйте другой домен или имя пользователя.</string>
+    <string name="passkeys_no_username">Без имени пользователя</string>
+    <string name="passkeys_type_resident">Passkey (Резидентный)</string>
+    <string name="passkeys_type_non_resident">Нерезидентный / U2F</string>
+    <string name="passkeys_meta_fmt">%1$s · %2$d подписей · %3$s</string>
+    <string name="dialog_delete_title">Удалить Passkey?</string>
+    <string name="dialog_delete_msg">Удалить %1$s (%2$s)? Вы больше не сможете входить с этого телефона.</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_confirm">Подтвердить</string>
+    <string name="msg_deleted_key">Ключ для %1$s удалён</string>
+
+    <!-- Settings -->
+    <string name="section_verification">Проверка и уведомления</string>
+    <string name="setting_nfc_auto_title">Автоподтверждение NFC (Рекомендуется)</string>
+    <string name="setting_nfc_auto_summary">Мгновенно подтверждает при касании с включённым экраном (защита от таймаута iPhone NFC).</string>
+    <string name="setting_usb_auto_title">USB-C без биометрии</string>
+    <string name="setting_usb_auto_summary">Подтверждать запросы USB-C даже при заблокированном или выключенном экране (задайте PIN FIDO2).</string>
+    <string name="setting_notify_title">Уведомление после проверки</string>
+    <string name="setting_notify_summary">Отправлять тихое уведомление после каждой проверки по USB-C или NFC.</string>
+
+    <string name="section_feedback">Звук и виброотклик</string>
+    <string name="setting_sound_preset">Звуковой профиль</string>
+    <string name="setting_sound_volume">Громкость сигнала (Медиа)</string>
+    <string name="setting_haptic_strength">Сила линейного вибромотора</string>
+    <string name="setting_haptic_summary">Интенсивность тактильного отклика при подтверждении</string>
+    <string name="btn_test_feedback">Проверить звук и вибрацию</string>
+
+    <string name="sound_apple_pay_label">Двойной Apple Pay</string>
+    <string name="sound_apple_pay_desc">Чистый перезвон E6 → B6</string>
+    <string name="sound_crystal_label">Кристальный клик</string>
+    <string name="sound_crystal_desc">Чёткий высокочастотный тон</string>
+    <string name="sound_chord_label">Мягкий аккорд</string>
+    <string name="sound_chord_desc">Тёплое восходящее трезвучие</string>
+    <string name="sound_cyber_label">Кибер-импульс</string>
+    <string name="sound_cyber_desc">Быстрый двойной сигнал безопасности</string>
+    <string name="sound_silent_label">Без звука</string>
+    <string name="sound_silent_desc">Без звукового сигнала</string>
+
+    <string name="haptic_off">Выкл</string>
+    <string name="haptic_light">Слабый</string>
+    <string name="haptic_medium">Средний</string>
+    <string name="haptic_strong">Сильный</string>
+
+    <string name="section_appearance">Внешний вид и язык</string>
+    <string name="setting_ui_style">Стиль интерфейса</string>
+    <string name="style_miuix_label">Miuix (HyperOS)</string>
+    <string name="style_miuix_desc">Нативные карточки HyperOS, крупный заголовок и группировка</string>
+    <string name="style_material_label">Material 3 (Monet)</string>
+    <string name="style_material_desc">Динамические цвета Monet Android и единый макет</string>
+    <string name="setting_language">Язык / Language</string>
+    <string name="lang_system">Как в системе</string>
+    <string name="setting_liquid_glass">Панель Liquid Glass</string>
+    <string name="setting_liquid_glass_summary">AGSL-преломление линзы, яркость и перетаскивание удержанием</string>
+
+    <string name="section_pin_backup">FIDO2 PIN и резервная копия</string>
+    <string name="setting_pin_set">Задать FIDO2 PIN</string>
+    <string name="setting_pin_change">Изменить FIDO2 PIN</string>
+    <string name="setting_pin_summary_set">PIN задан (осталось попыток: %1$d)</string>
+    <string name="setting_pin_summary_unset">Не задан (настоятельно рекомендуется при автоподтверждении)</string>
+    <string name="setting_pin_clear">Удалить FIDO2 PIN</string>
+    <string name="setting_pin_clear_summary">Снять локальную защиту PIN-кодом</string>
+    <string name="setting_export">Экспорт зашифрованной копии</string>
+    <string name="setting_export_summary">Полный бэкап PBKDF2-HMAC-SHA256 + AES-256-GCM</string>
+    <string name="setting_import">Импорт резервной копии</string>
+    <string name="setting_import_summary">Восстановить Passkeys и PIN из файла копии</string>
+
+    <string name="section_about">О приложении</string>
+    <string name="setting_about_title">О приложении</string>
+    <string name="setting_about_summary">Авторы (Nya White &amp; AI), GitHub и Telegram</string>
+
+    <string name="section_danger">Опасная зона</string>
+    <string name="setting_reset_title">Стереть все ключи и сбросить</string>
+    <string name="setting_reset_summary">Безвозвратно удалить все локальные Passkeys и PIN</string>
+
+    <!-- Dialogs & Snackbars -->
+    <string name="dialog_pin_title">Задать FIDO2 PIN</string>
+    <string name="dialog_pin_label">PIN от 4 до 63 символов</string>
+    <string name="dialog_export_title">Пароль шифрования</string>
+    <string name="dialog_export_label">Пароль (сохраните его)</string>
+    <string name="dialog_export_btn">Выбрать место</string>
+    <string name="dialog_import_title">Пароль расшифровки</string>
+    <string name="dialog_import_warn">Внимание: импорт перезапишет текущее локальное хранилище.</string>
+    <string name="dialog_import_label">Пароль расшифровки</string>
+    <string name="dialog_import_btn">Восстановить</string>
+    <string name="dialog_reset_title">Сбросить хранилище?</string>
+    <string name="dialog_reset_msg">Все сохранённые Passkeys и PIN будут удалены безвозвратно без резервной копии.</string>
+    <string name="dialog_reset_btn">Стереть всё</string>
+
+    <string name="msg_pin_updated">FIDO2 PIN обновлён</string>
+    <string name="msg_pin_invalid">PIN должен содержать от 4 до 63 символов</string>
+    <string name="msg_pin_cleared">FIDO2 PIN удалён</string>
+    <string name="msg_vault_reset">Все Passkeys и PIN сброшены</string>
+    <string name="msg_export_ok">Зашифрованная копия экспортирована</string>
+    <string name="msg_export_fail">Ошибка экспорта: %1$s</string>
+    <string name="msg_import_read_fail">Не удалось прочитать файл копии</string>
+    <string name="msg_import_ok">Восстановлено %1$d Passkeys</string>
+    <string name="msg_import_fail">Ошибка импорта: %1$s</string>
+    <string name="err_write_file">Не удалось записать файл</string>
+
+    <!-- About Screen -->
+    <string name="about_app_title">Аппаратный ключ FIDO2</string>
+    <string name="about_version_line">v1.1.1 · Pure Kotlin · MIT Open Source</string>
+    <string name="about_desc">Превращает Android-смартфон в двухрежимный ключ безопасности FIDO2 / Passkey / U2F через USB-C (Root ConfigFS) и NFC HCE.</string>
+    <string name="about_section_maintainer">Создатель и мейнтейнер</string>
+    <string name="about_role_maintainer">\@WhiteNya · Тестирование и дизайн</string>
+    <string name="about_github">Профиль GitHub</string>
+    <string name="about_telegram">Telegram</string>
+    <string name="about_section_ai">Разработка с помощью ИИ</string>
+    <string name="about_ai_desc">Архитектура, движок CTAP 2.1 / U2F, транспорты USB-HID / NFC HCE и UI разработаны ИИ.</string>
+    <string name="about_section_repo">Открытый репозиторий</string>
+    <string name="about_repo_title">AndroidFidoKey (MIT Open Source)</string>
+</resources>

@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Llave de Seguridad FIDO</string>
+    <string name="tile_usb_fido">Llave USB FIDO</string>
+    <string name="hce_service_desc">Llave de seguridad física NFC FIDO2 / U2F</string>
+    <string name="hce_aid_group_desc">FIDO2 / CTAP2 / U2F</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_status">Estado</string>
+    <string name="tab_passkeys">Llaves (%1$d)</string>
+    <string name="tab_settings">Ajustes</string>
+    <string name="title_home">Llave FIDO2</string>
+    <string name="title_passkeys">Passkeys</string>
+    <string name="title_settings">Ajustes</string>
+    <string name="title_about">Acerca de</string>
+    <string name="cd_back">Atrás</string>
+    <string name="cd_refresh">Actualizar</string>
+    <string name="cd_delete">Eliminar</string>
+    <string name="cd_clear">Limpiar</string>
+
+    <!-- Home / Status -->
+    <string name="hero_usb_running">USB-C Activo</string>
+    <string name="hero_usb_standby">USB-C en Espera</string>
+    <string name="hero_usb_starting">Montando HID…</string>
+    <string name="hero_usb_stopped">USB-C Desactivado</string>
+    <string name="hero_usb_error">Error de USB-C</string>
+    <string name="hero_sub_running">%1$s · ADB Conservado</string>
+    <string name="hero_sub_standby">Esperando cable (libera /dev/hidg0 automáticamente)</string>
+    <string name="hero_sub_starting">Configurando KernelSU ConfigFS hid.fido…</string>
+    <string name="hero_sub_stopped">Toca la tarjeta o el interruptor para activar USB-C</string>
+    <string name="hero_badge_usb">USB-C</string>
+    <string name="hero_badge_standby">Espera</string>
+    <string name="hero_badge_off">Apagado</string>
+    <string name="hero_protocol_footer">CTAP 2.1 · Passkey · U2F</string>
+
+    <string name="info_nfc_title">NFC HCE</string>
+    <string name="info_nfc_missing">Sin hardware NFC</string>
+    <string name="info_nfc_disabled">NFC está desactivado en ajustes del sistema</string>
+    <string name="info_nfc_card_only">Solo emulación de tarjeta (listo en pantalla bloqueada, evita Apple Pay)</string>
+    <string name="info_nfc_ready">Listo (AID: A0000006472F0001 · toque con pantalla encendida)</string>
+    <string name="info_nfc_registered">HCE registrado (AID: A0000006472F0001)</string>
+
+    <string name="info_root_title">KernelSU Root</string>
+    <string name="info_root_checking">Comprobando…</string>
+    <string name="info_root_ok">Concedido</string>
+    <string name="info_root_denied">No concedido</string>
+
+    <string name="info_configfs_title">USB ConfigFS</string>
+    <string name="info_configfs_supported">Compatible (%1$s)</string>
+    <string name="info_configfs_unsupported">No compatible</string>
+
+    <string name="info_hid_title">Controlador FIDO HID</string>
+    <string name="info_hid_supported">Integrado en el kernel</string>
+    <string name="info_hid_unsupported">No detectado</string>
+
+    <string name="section_recent_activity">Actividad Reciente</string>
+    <string name="activity_empty_title">Sin actividad aún</string>
+    <string name="activity_empty_summary">Los registros e inicios de sesión con Passkey por USB-C o NFC aparecerán aquí.</string>
+
+    <!-- Passkeys -->
+    <string name="search_passkeys_placeholder">Buscar dominio o cuenta…</string>
+    <string name="section_saved_keys">Llaves Guardadas (%1$d)</string>
+    <string name="passkeys_empty_title">Aún no hay Passkeys guardadas</string>
+    <string name="passkeys_empty_summary">Registra una llave de seguridad en cualquier sitio compatible para verla aquí.</string>
+    <string name="passkeys_no_match_title">Sin llaves coincidentes</string>
+    <string name="passkeys_no_match_summary">Prueba con otro dominio o usuario.</string>
+    <string name="passkeys_no_username">Sin nombre de usuario</string>
+    <string name="passkeys_type_resident">Passkey (Residente)</string>
+    <string name="passkeys_type_non_resident">No residente / U2F</string>
+    <string name="passkeys_meta_fmt">%1$s · %2$d firmas · %3$s</string>
+    <string name="dialog_delete_title">¿Eliminar Passkey?</string>
+    <string name="dialog_delete_msg">¿Eliminar %1$s (%2$s)? Ya no podrás iniciar sesión con este teléfono.</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_confirm">Confirmar</string>
+    <string name="msg_deleted_key">Llave eliminada para %1$s</string>
+
+    <!-- Settings -->
+    <string name="section_verification">Verificación y Notificaciones</string>
+    <string name="setting_nfc_auto_title">Aprobación automática NFC (Recomendado)</string>
+    <string name="setting_nfc_auto_summary">Aprueba al instante al acercar con pantalla encendida (evita tiempo agotado en iPhone NFC).</string>
+    <string name="setting_usb_auto_title">USB-C sin biometría</string>
+    <string name="setting_usb_auto_summary">Aprueba solicitudes USB-C incluso bloqueado o con pantalla apagada (configura un PIN FIDO2).</string>
+    <string name="setting_notify_title">Notificación tras verificar</string>
+    <string name="setting_notify_summary">Envía una notificación silenciosa tras cada verificación por USB-C o NFC.</string>
+
+    <string name="section_feedback">Sonido y Háptica</string>
+    <string name="setting_sound_preset">Tono predefinido</string>
+    <string name="setting_sound_volume">Volumen de aviso (Multimedia)</string>
+    <string name="setting_haptic_strength">Intensidad háptica lineal</string>
+    <string name="setting_haptic_summary">Fuerza de vibración al confirmar</string>
+    <string name="btn_test_feedback">Probar Sonido y Vibración</string>
+
+    <string name="sound_apple_pay_label">Doble Apple Pay</string>
+    <string name="sound_apple_pay_desc">Timbre nítido E6 → B6</string>
+    <string name="sound_crystal_label">Toque Cristal</string>
+    <string name="sound_crystal_desc">Tono limpio de alta frecuencia</string>
+    <string name="sound_chord_label">Acorde Suave</string>
+    <string name="sound_chord_desc">Tríada ascendente cálida</string>
+    <string name="sound_cyber_label">Pulso Ciber</string>
+    <string name="sound_cyber_desc">Pitido doble rápido de seguridad</string>
+    <string name="sound_silent_label">Silencio</string>
+    <string name="sound_silent_desc">Sin sonido de aviso</string>
+
+    <string name="haptic_off">Apagado</string>
+    <string name="haptic_light">Suave</string>
+    <string name="haptic_medium">Medio</string>
+    <string name="haptic_strong">Fuerte</string>
+
+    <string name="section_appearance">Apariencia e Idioma</string>
+    <string name="setting_ui_style">Estilo de Interfaz</string>
+    <string name="style_miuix_label">Miuix (HyperOS)</string>
+    <string name="style_miuix_desc">Tarjetas HyperOS nativas, título grande y diseño agrupado</string>
+    <string name="style_material_label">Material 3 (Monet)</string>
+    <string name="style_material_desc">Colores dinámicos Monet de Android con diseño unificado</string>
+    <string name="setting_language">Idioma / Language</string>
+    <string name="lang_system">Seguir al sistema</string>
+    <string name="setting_liquid_glass">Barra Liquid Glass</string>
+    <string name="setting_liquid_glass_summary">Refracción AGSL, viveza y gota arrastrable al mantener pulsado</string>
+
+    <string name="section_pin_backup">PIN FIDO2 y Copia</string>
+    <string name="setting_pin_set">Establecer PIN FIDO2</string>
+    <string name="setting_pin_change">Cambiar PIN FIDO2</string>
+    <string name="setting_pin_summary_set">PIN configurado (%1$d intentos restantes)</string>
+    <string name="setting_pin_summary_unset">Sin definir (muy recomendable con aprobación automática)</string>
+    <string name="setting_pin_clear">Eliminar PIN FIDO2</string>
+    <string name="setting_pin_clear_summary">Borrar protección PIN local</string>
+    <string name="setting_export">Exportar copia cifrada</string>
+    <string name="setting_export_summary">Copia completa PBKDF2-HMAC-SHA256 + AES-256-GCM</string>
+    <string name="setting_import">Importar copia</string>
+    <string name="setting_import_summary">Restaurar Passkeys y PIN desde un archivo</string>
+
+    <string name="section_about">Acerca de</string>
+    <string name="setting_about_title">Acerca de esta app</string>
+    <string name="setting_about_summary">Créditos (Nya White &amp; AI), GitHub y Telegram</string>
+
+    <string name="section_danger">Zona de Peligro</string>
+    <string name="setting_reset_title">Borrar todas las llaves y restablecer</string>
+    <string name="setting_reset_summary">Eliminar permanentemente todas las Passkeys y PIN</string>
+
+    <!-- Dialogs & Snackbars -->
+    <string name="dialog_pin_title">Establecer PIN FIDO2</string>
+    <string name="dialog_pin_label">PIN de 4–63 caracteres</string>
+    <string name="dialog_export_title">Contraseña de cifrado</string>
+    <string name="dialog_export_label">Contraseña (guárdala bien)</string>
+    <string name="dialog_export_btn">Elegir ubicación</string>
+    <string name="dialog_import_title">Contraseña de descifrado</string>
+    <string name="dialog_import_warn">Nota: Importar sobrescribirá tu bóveda local actual.</string>
+    <string name="dialog_import_label">Contraseña de descifrado</string>
+    <string name="dialog_import_btn">Restaurar</string>
+    <string name="dialog_reset_title">¿Restablecer bóveda?</string>
+    <string name="dialog_reset_msg">Todas las Passkeys y el PIN se borrarán permanentemente y no podrán recuperarse sin copia.</string>
+    <string name="dialog_reset_btn">Borrar todo</string>
+
+    <string name="msg_pin_updated">PIN FIDO2 actualizado</string>
+    <string name="msg_pin_invalid">El PIN debe tener entre 4 y 63 caracteres</string>
+    <string name="msg_pin_cleared">PIN FIDO2 eliminado</string>
+    <string name="msg_vault_reset">Todas las Passkeys y el PIN restablecidos</string>
+    <string name="msg_export_ok">Copia cifrada exportada</string>
+    <string name="msg_export_fail">Error al exportar: %1$s</string>
+    <string name="msg_import_read_fail">No se puede leer el archivo de copia</string>
+    <string name="msg_import_ok">%1$d Passkeys restauradas</string>
+    <string name="msg_import_fail">Error al importar: %1$s</string>
+    <string name="err_write_file">No se puede escribir el archivo</string>
+
+    <!-- About Screen -->
+    <string name="about_app_title">Llave física FIDO2</string>
+    <string name="about_version_line">v1.1.1 · Pure Kotlin · MIT Open Source</string>
+    <string name="about_desc">Convierte un teléfono Android en una llave de seguridad FIDO2 / Passkey / U2F dual USB-C (Root ConfigFS) y NFC HCE.</string>
+    <string name="about_section_maintainer">Creador y Mantenedor</string>
+    <string name="about_role_maintainer">\@WhiteNya · Pruebas en dispositivo y Diseño</string>
+    <string name="about_github">Perfil de GitHub</string>
+    <string name="about_telegram">Telegram</string>
+    <string name="about_section_ai">Desarrollo por IA</string>
+    <string name="about_ai_desc">Arquitectura, motor CTAP 2.1 / U2F, capas USB-HID / NFC HCE e interfaz desarrollados por IA.</string>
+    <string name="about_section_repo">Repositorio Open Source</string>
+    <string name="about_repo_title">AndroidFidoKey (MIT Open Source)</string>
+</resources>

@@ -42,9 +42,11 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
@@ -712,7 +714,7 @@ fun GlassDropdownRow(
         val estHeightPx = if (menuSize.height > 0) {
             menuSize.height.toFloat()
         } else {
-            with(density) { (items.size * 42 + 16).dp.toPx() }
+            with(density) { (items.size * 42 + 16).coerceAtMost(340).dp.toPx() }
         }
         val estWidthPx = if (menuSize.width > 0) {
             menuSize.width.toFloat()
@@ -799,8 +801,10 @@ fun GlassDropdownRow(
                     modifier = Modifier
                         .width(IntrinsicSize.Max)
                         .widthIn(min = 136.dp, max = 216.dp)
+                        .heightIn(max = 340.dp)
                         .then(surfaceModifier)
                         .pointerInput(Unit) { detectTapGestures { } }
+                        .verticalScroll(rememberScrollState())
                         .padding(vertical = 6.dp, horizontal = 5.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
