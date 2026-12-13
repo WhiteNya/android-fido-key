@@ -1,16 +1,22 @@
 package dev.antigravity.fidokey.ui
 
 import android.content.Context
+import androidx.annotation.StringRes
+import dev.antigravity.fidokey.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class SoundPreset(val id: String, val label: String, val desc: String) {
-    APPLE_PAY("apple_pay", "Apple Pay 雙音", "清脆鐘鈴 E6 → B6"),
-    CRYSTAL_TAP("crystal_tap", "水晶點擊", "俐落高頻單音"),
-    SOFT_CHORD("soft_chord", "柔和和弦", "溫暖三音上升和弦"),
-    CYBER_PULSE("cyber_pulse", "科技脈衝", "極速雙頻安全確認音"),
-    SILENT("silent", "靜音", "不播放提示音"),
+enum class SoundPreset(
+    val id: String,
+    @StringRes val labelRes: Int,
+    @StringRes val descRes: Int,
+) {
+    APPLE_PAY("apple_pay", R.string.sound_apple_pay_label, R.string.sound_apple_pay_desc),
+    CRYSTAL_TAP("crystal_tap", R.string.sound_crystal_label, R.string.sound_crystal_desc),
+    SOFT_CHORD("soft_chord", R.string.sound_chord_label, R.string.sound_chord_desc),
+    CYBER_PULSE("cyber_pulse", R.string.sound_cyber_label, R.string.sound_cyber_desc),
+    SILENT("silent", R.string.sound_silent_label, R.string.sound_silent_desc),
     ;
 
     companion object {
@@ -19,11 +25,14 @@ enum class SoundPreset(val id: String, val label: String, val desc: String) {
     }
 }
 
-enum class HapticStrength(val id: String, val label: String) {
-    OFF("off", "關閉"),
-    LIGHT("light", "輕柔"),
-    MEDIUM("medium", "適中"),
-    STRONG("strong", "強勁"),
+enum class HapticStrength(
+    val id: String,
+    @StringRes val labelRes: Int,
+) {
+    OFF("off", R.string.haptic_off),
+    LIGHT("light", R.string.haptic_light),
+    MEDIUM("medium", R.string.haptic_medium),
+    STRONG("strong", R.string.haptic_strong),
     ;
 
     companion object {

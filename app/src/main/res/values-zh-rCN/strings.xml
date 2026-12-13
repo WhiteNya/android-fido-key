@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FIDO 实体密钥</string>
+    <string name="tile_usb_fido">USB FIDO 密钥</string>
+    <string name="hce_service_desc">FIDO2 / U2F NFC 实体安全密钥</string>
+    <string name="hce_aid_group_desc">FIDO2 / CTAP2 / U2F</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_status">状态</string>
+    <string name="tab_passkeys">密钥 (%1$d)</string>
+    <string name="tab_settings">设置</string>
+    <string name="title_home">FIDO2 密钥</string>
+    <string name="title_passkeys">Passkeys</string>
+    <string name="title_settings">设置</string>
+    <string name="title_about">关于本应用</string>
+    <string name="cd_back">返回</string>
+    <string name="cd_refresh">重新检测</string>
+    <string name="cd_delete">删除</string>
+    <string name="cd_clear">清除</string>
+
+    <!-- Home / Status -->
+    <string name="hero_usb_running">工作中</string>
+    <string name="hero_usb_standby">待插线</string>
+    <string name="hero_usb_starting">挂载中…</string>
+    <string name="hero_usb_stopped">未启用</string>
+    <string name="hero_usb_error">启动异常</string>
+    <string name="hero_sub_running">%1$s · 已保留 ADB 调试</string>
+    <string name="hero_sub_standby">待命中（拔线自动释放 /dev/hidg0）</string>
+    <string name="hero_sub_starting">正在配置 KernelSU ConfigFS hid.fido…</string>
+    <string name="hero_sub_stopped">点击卡片或开关启用 USB-C 实体密钥</string>
+    <string name="hero_badge_usb">USB-C</string>
+    <string name="hero_badge_standby">待命</string>
+    <string name="hero_badge_off">关闭</string>
+    <string name="hero_protocol_footer">CTAP 2.1 · Passkey · U2F</string>
+
+    <string name="info_nfc_title">NFC HCE 无线感应</string>
+    <string name="info_nfc_missing">此设备无 NFC 硬件</string>
+    <string name="info_nfc_disabled">手机 NFC 尚未开启，请在系统设置中启用</string>
+    <string name="info_nfc_card_only">纯卡模拟模式已启用（锁屏可用，已避免触发 Apple Pay）</string>
+    <string name="info_nfc_ready">已待命（AID: A0000006472F0001 · 锁屏亮屏可用）</string>
+    <string name="info_nfc_registered">HCE 服务已注册（AID: A0000006472F0001）</string>
+
+    <string name="info_root_title">KernelSU Root</string>
+    <string name="info_root_checking">检测中…</string>
+    <string name="info_root_ok">正常</string>
+    <string name="info_root_denied">未获取权限</string>
+
+    <string name="info_configfs_title">USB ConfigFS</string>
+    <string name="info_configfs_supported">支持 (%1$s)</string>
+    <string name="info_configfs_unsupported">不支持</string>
+
+    <string name="info_hid_title">FIDO HID 驱动</string>
+    <string name="info_hid_supported">内核已内置</string>
+    <string name="info_hid_unsupported">未检测到</string>
+
+    <string name="section_recent_activity">最近操作记录</string>
+    <string name="activity_empty_title">暂无验证记录</string>
+    <string name="activity_empty_summary">通过 USB-C 或 NFC 注册／登录 Passkey 后，记录会显示在这里。</string>
+
+    <!-- Passkeys -->
+    <string name="search_passkeys_placeholder">搜索网站域名或账号…</string>
+    <string name="section_saved_keys">已保存密钥 (%1$d)</string>
+    <string name="passkeys_empty_title">尚未保存任何 Passkey</string>
+    <string name="passkeys_empty_summary">在支持网站注册硬件安全密钥后会显示于此</string>
+    <string name="passkeys_no_match_title">找不到匹配的密钥</string>
+    <string name="passkeys_no_match_summary">请尝试其他域名或用户名</string>
+    <string name="passkeys_no_username">无用户名</string>
+    <string name="passkeys_type_resident">Passkey (Resident)</string>
+    <string name="passkeys_type_non_resident">Non-resident / U2F</string>
+    <string name="passkeys_meta_fmt">%1$s · 签名 %2$d 次 · %3$s</string>
+    <string name="dialog_delete_title">删除 Passkey？</string>
+    <string name="dialog_delete_msg">确定要删除 %1$s (%2$s) 吗？删除后将无法用此手机登录该账号。</string>
+    <string name="action_delete">删除</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_confirm">确定</string>
+    <string name="msg_deleted_key">已删除 %1$s 的密钥</string>
+
+    <!-- Settings -->
+    <string name="section_verification">验证与确认方式</string>
+    <string name="setting_nfc_auto_title">NFC 靠卡即确认（推荐）</string>
+    <string name="setting_nfc_auto_summary">点亮屏幕或锁屏状态靠卡直接通过并提示，避免 iPhone NFC 超时。</string>
+    <string name="setting_usb_auto_title">USB-C 免生物识别确认</string>
+    <string name="setting_usb_auto_summary">开启后即使手机锁屏或黑屏，插上电脑也能直接通过验证（建议搭配 FIDO2 PIN）。</string>
+    <string name="setting_notify_title">验证完成后发送通知</string>
+    <string name="setting_notify_summary">每次通过 USB-C 或 NFC 完成注册／登录验证后，推送一条 App 通知记录。</string>
+
+    <string name="section_feedback">音效与震动反馈</string>
+    <string name="setting_sound_preset">提示音预设</string>
+    <string name="setting_sound_volume">提示音量（媒体音轨）</string>
+    <string name="setting_haptic_strength">线性马达震动强度</string>
+    <string name="setting_haptic_summary">测试确认时的触觉反馈强度</string>
+    <string name="btn_test_feedback">立即测试音效与震动</string>
+
+    <string name="sound_apple_pay_label">Apple Pay 双音</string>
+    <string name="sound_apple_pay_desc">清脆钟铃 E6 → B6</string>
+    <string name="sound_crystal_label">水晶点击</string>
+    <string name="sound_crystal_desc">利落高频单音</string>
+    <string name="sound_chord_label">柔和和弦</string>
+    <string name="sound_chord_desc">温暖三音上升和弦</string>
+    <string name="sound_cyber_label">科技脉冲</string>
+    <string name="sound_cyber_desc">极速双频安全确认音</string>
+    <string name="sound_silent_label">静音</string>
+    <string name="sound_silent_desc">不播放提示音</string>
+
+    <string name="haptic_off">关闭</string>
+    <string name="haptic_light">轻柔</string>
+    <string name="haptic_medium">适中</string>
+    <string name="haptic_strong">强劲</string>
+
+    <string name="section_appearance">外观与语言</string>
+    <string name="setting_ui_style">界面风格</string>
+    <string name="style_miuix_label">Miuix (HyperOS)</string>
+    <string name="style_miuix_desc">小米 HyperOS 圆角卡片与大标题风格</string>
+    <string name="style_material_label">Material You (Monet)</string>
+    <string name="style_material_desc">Android 动态取色，保持统一界面布局</string>
+    <string name="setting_language">语言 / Language</string>
+    <string name="lang_system">跟随系统</string>
+    <string name="lang_zh_tw">繁體中文</string>
+    <string name="lang_zh_cn">简体中文</string>
+    <string name="lang_en">English</string>
+    <string name="setting_liquid_glass">液态玻璃悬浮导航栏</string>
+    <string name="setting_liquid_glass_summary">AGSL 透镜折射、色彩饱和度增强与轻点／长按拖拽水滴</string>
+
+    <string name="section_pin_backup">FIDO2 PIN 与备份</string>
+    <string name="setting_pin_set">设置 FIDO2 PIN 码</string>
+    <string name="setting_pin_change">更改 FIDO2 PIN 码</string>
+    <string name="setting_pin_summary_set">已设置 PIN（剩余错误次数：%1$d）</string>
+    <string name="setting_pin_summary_unset">尚未设置（搭配免生物识别时强烈建议设置）</string>
+    <string name="setting_pin_clear">移除 FIDO2 PIN 码</string>
+    <string name="setting_pin_clear_summary">清除当前本机 PIN 设置</string>
+    <string name="setting_export">导出加密备份</string>
+    <string name="setting_export_summary">PBKDF2-HMAC-SHA256 + AES-256-GCM 完整密钥库备份</string>
+    <string name="setting_import">导入备份文件</string>
+    <string name="setting_import_summary">从备份文件还原 Passkeys 与 PIN 至本机</string>
+
+    <string name="section_about">关于</string>
+    <string name="setting_about_title">关于本应用</string>
+    <string name="setting_about_summary">开发署名（Nya White &amp; AI）、GitHub 与 Telegram</string>
+
+    <string name="section_danger">危险操作</string>
+    <string name="setting_reset_title">清除所有密钥并重置</string>
+    <string name="setting_reset_summary">永久删除所有本机 Passkeys 与 PIN</string>
+
+    <!-- Dialogs & Snackbars -->
+    <string name="dialog_pin_title">设置 FIDO2 PIN</string>
+    <string name="dialog_pin_label">4～63 字符 PIN 码</string>
+    <string name="dialog_export_title">设置备份文件加密密码</string>
+    <string name="dialog_export_label">加密密码（请妥善保存）</string>
+    <string name="dialog_export_btn">选择保存位置</string>
+    <string name="dialog_import_title">输入备份文件解密密码</string>
+    <string name="dialog_import_warn">注意：导入将会覆盖当前的本机密钥库。</string>
+    <string name="dialog_import_label">解密密码</string>
+    <string name="dialog_import_btn">还原</string>
+    <string name="dialog_reset_title">确定重置密钥库？</string>
+    <string name="dialog_reset_msg">所有已保存的 Passkey 与 PIN 都会被永久清除，若没有备份文件将无法恢复。</string>
+    <string name="dialog_reset_btn">确定清除</string>
+
+    <string name="msg_pin_updated">已更新 FIDO2 PIN 码</string>
+    <string name="msg_pin_invalid">PIN 必须为 4～63 个字符</string>
+    <string name="msg_pin_cleared">已清除 FIDO2 PIN 码</string>
+    <string name="msg_vault_reset">已重置所有 Passkeys 与 PIN</string>
+    <string name="msg_export_ok">已成功导出加密备份</string>
+    <string name="msg_export_fail">导出失败：%1$s</string>
+    <string name="msg_import_read_fail">无法读取备份文件</string>
+    <string name="msg_import_ok">已还原 %1$d 组 Passkey</string>
+    <string name="msg_import_fail">导入失败：%1$s</string>
+    <string name="err_write_file">无法写入文件</string>
+
+    <!-- About Screen -->
+    <string name="about_app_title">FIDO2 实体安全密钥</string>
+    <string name="about_version_line">v1.1.1 · Pure Kotlin · MIT Open Source</string>
+    <string name="about_desc">将 Android 手机化为支持 USB-C（Root ConfigFS）与 NFC HCE 的双接口 FIDO2 / Passkey / U2F 硬件安全密钥。</string>
+    <string name="about_section_maintainer">项目发起与维护者</string>
+    <string name="about_role_maintainer">\@WhiteNya · 真机测试与产品设计</string>
+    <string name="about_github">GitHub Profile</string>
+    <string name="about_telegram">Telegram</string>
+    <string name="about_section_ai">AI 开发署名</string>
+    <string name="about_ai_desc">由 AI 主导架构设计、CTAP 2.1 / U2F 协议引擎、USB-HID / NFC HCE 传输层与 UI 开发。</string>
+    <string name="about_section_repo">开源仓库</string>
+    <string name="about_repo_title">AndroidFidoKey (MIT Open Source)</string>
+</resources>

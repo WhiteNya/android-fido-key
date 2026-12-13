@@ -18,26 +18,48 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.UnfoldMore
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -58,6 +80,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -65,8 +89,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -80,13 +106,29 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
+import dev.antigravity.fidokey.R
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.extra.SuperArrow
+import top.yukonga.miuix.kmp.extra.SuperSwitch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixDivider
+import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
+import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 
 val LocalPageBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
@@ -139,6 +181,432 @@ private fun GlassOverlayLayer(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AdaptiveScaffold(
+    title: String,
+    smallTopBar: Boolean = false,
+    navigationIcon: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable (PaddingValues, NestedScrollConnection, Modifier) -> Unit,
+) {
+    val style = LocalFidoStyle.current
+    if (style.uiStyle == UiStyle.MIUIX) {
+        val scrollBehavior = MiuixScrollBehavior()
+        MiuixScaffold(
+            topBar = {
+                if (smallTopBar) {
+                    SmallTopAppBar(
+                        title = title,
+                        scrollBehavior = scrollBehavior,
+                        navigationIcon = navigationIcon ?: {},
+                        actions = actions,
+                    )
+                } else {
+                    MiuixTopAppBar(
+                        title = title,
+                        scrollBehavior = scrollBehavior,
+                        navigationIcon = navigationIcon ?: {},
+                        actions = actions,
+                    )
+                }
+            },
+            popupHost = { },
+            contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
+        ) { innerPadding ->
+            content(
+                innerPadding,
+                scrollBehavior.nestedScrollConnection,
+                Modifier
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            )
+        }
+    } else {
+        val scrollBehavior = if (smallTopBar) {
+            TopAppBarDefaults.pinnedScrollBehavior()
+        } else {
+            TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+        }
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                if (smallTopBar) {
+                    TopAppBar(
+                        title = { Text(title, fontWeight = FontWeight.Bold) },
+                        navigationIcon = navigationIcon ?: {},
+                        actions = actions,
+                        scrollBehavior = scrollBehavior,
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.background,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ),
+                    )
+                } else {
+                    LargeTopAppBar(
+                        title = { Text(title, fontWeight = FontWeight.Bold) },
+                        navigationIcon = navigationIcon ?: {},
+                        actions = actions,
+                        scrollBehavior = scrollBehavior,
+                        colors = TopAppBarDefaults.largeTopAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.background,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ),
+                    )
+                }
+            },
+            contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
+        ) { innerPadding ->
+            content(
+                innerPadding,
+                scrollBehavior.nestedScrollConnection,
+                Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            )
+        }
+    }
+}
+
+@Composable
+fun AdaptiveSectionTitle(text: String) {
+    val style = LocalFidoStyle.current
+    if (style.uiStyle == UiStyle.MIUIX) {
+        SmallTitle(text = text)
+    } else {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
+}
+
+@Composable
+fun AdaptiveCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color? = null,
+    contentColor: Color? = null,
+    insideMargin: PaddingValues = PaddingValues(0.dp),
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val style = LocalFidoStyle.current
+    if (style.uiStyle == UiStyle.MIUIX) {
+        val colors = if (containerColor != null) {
+            CardDefaults.defaultColors(
+                color = containerColor,
+                contentColor = contentColor ?: MiuixTheme.colorScheme.onSurfaceContainer,
+            )
+        } else {
+            CardDefaults.defaultColors()
+        }
+        Card(
+            modifier = modifier,
+            insideMargin = insideMargin,
+            colors = colors,
+            onClick = onClick,
+            content = content,
+        )
+    } else {
+        val bg = containerColor ?: MaterialTheme.colorScheme.surfaceContainer
+        val fg = contentColor ?: MaterialTheme.colorScheme.onSurface
+        val shape = RoundedCornerShape(style.cardRadius)
+        if (onClick != null) {
+            androidx.compose.material3.Card(
+                onClick = onClick,
+                modifier = modifier,
+                shape = shape,
+                colors = androidx.compose.material3.CardDefaults.cardColors(
+                    containerColor = bg,
+                    contentColor = fg,
+                ),
+            ) {
+                Column(modifier = Modifier.padding(insideMargin), content = content)
+            }
+        } else {
+            androidx.compose.material3.Card(
+                modifier = modifier,
+                shape = shape,
+                colors = androidx.compose.material3.CardDefaults.cardColors(
+                    containerColor = bg,
+                    contentColor = fg,
+                ),
+            ) {
+                Column(modifier = Modifier.padding(insideMargin), content = content)
+            }
+        }
+    }
+}
+
+@Composable
+fun AdaptiveDivider() {
+    val style = LocalFidoStyle.current
+    if (style.uiStyle == UiStyle.MIUIX) {
+        MiuixDivider(modifier = Modifier.padding(horizontal = 16.dp))
+    } else {
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+        )
+    }
+}
+
+@Composable
+fun AdaptiveSwitchRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    title: String,
+    summary: String? = null,
+    leftAction: @Composable (() -> Unit)? = null,
+) {
+    val style = LocalFidoStyle.current
+    if (style.uiStyle == UiStyle.MIUIX) {
+        SuperSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            title = title,
+            summary = summary,
+            leftAction = leftAction,
+        )
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onCheckedChange(!checked) }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leftAction != null) {
+                leftAction()
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (!summary.isNullOrBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Switch(checked = checked, onCheckedChange = onCheckedChange)
+        }
+    }
+}
+
+@Composable
+fun AdaptiveArrowRow(
+    title: String,
+    summary: String? = null,
+    destructive: Boolean = false,
+    leftAction: @Composable (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    val style = LocalFidoStyle.current
+    if (style.uiStyle == UiStyle.MIUIX) {
+        val titleColor = if (destructive) {
+            BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error)
+        } else {
+            BasicComponentDefaults.titleColor()
+        }
+        SuperArrow(
+            title = title,
+            titleColor = titleColor,
+            summary = summary,
+            leftAction = leftAction,
+            onClick = onClick,
+        )
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leftAction != null) {
+                leftAction()
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                )
+                if (!summary.isNullOrBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            androidx.compose.material3.Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun AdaptiveInfoRow(
+    title: String,
+    summary: String? = null,
+    leftAction: @Composable (() -> Unit)? = null,
+    rightActions: @Composable (RowScope.() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val style = LocalFidoStyle.current
+    if (style.uiStyle == UiStyle.MIUIX) {
+        BasicComponent(
+            title = title,
+            summary = summary,
+            leftAction = leftAction,
+            rightActions = rightActions,
+            onClick = onClick,
+        )
+    } else {
+        val rowMod = if (onClick != null) {
+            Modifier.clickable(onClick = onClick)
+        } else {
+            Modifier
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(rowMod)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leftAction != null) {
+                leftAction()
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (!summary.isNullOrBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (rightActions != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, content = rightActions)
+            }
+        }
+    }
+}
+
+@Composable
+fun AdaptiveSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    enabled: Boolean,
+) {
+    val style = LocalFidoStyle.current
+    if (style.uiStyle == UiStyle.MIUIX) {
+        MiuixSlider(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+        )
+    } else {
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+        )
+    }
+}
+
+@Composable
+fun AdaptivePrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val style = LocalFidoStyle.current
+    if (style.uiStyle == UiStyle.MIUIX) {
+        MiuixTextButton(
+            text = text,
+            onClick = onClick,
+            colors = MiuixButtonDefaults.textButtonColorsPrimary(),
+            modifier = modifier,
+        )
+    } else {
+        Button(
+            onClick = onClick,
+            shape = RoundedCornerShape(14.dp),
+            modifier = modifier.height(48.dp),
+        ) {
+            Text(text, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+fun AdaptiveTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    modifier: Modifier = Modifier,
+) {
+    val style = LocalFidoStyle.current
+    if (style.uiStyle == UiStyle.MIUIX) {
+        TextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = label,
+            useLabelAsPlaceholder = true,
+            visualTransformation = visualTransformation,
+            singleLine = true,
+            modifier = modifier,
+        )
+    } else {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(label) },
+            visualTransformation = visualTransformation,
+            singleLine = true,
+            modifier = modifier,
+        )
+    }
+}
+
 @Composable
 fun GlassDropdownRow(
     items: List<String>,
@@ -148,8 +616,23 @@ fun GlassDropdownRow(
     leftAction: @Composable (() -> Unit)? = null,
     onSelectedIndexChange: (Int) -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
     val style = LocalFidoStyle.current
+    val accentColor = if (style.uiStyle == UiStyle.MIUIX) {
+        MiuixTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+    val onSurfaceColor = if (style.uiStyle == UiStyle.MIUIX) {
+        MiuixTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val actionHintColor = if (style.uiStyle == UiStyle.MIUIX) {
+        MiuixTheme.colorScheme.onSurfaceVariantActions
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
     val backdrop = LocalPageBackdrop.current
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -167,7 +650,7 @@ fun GlassDropdownRow(
 
     val selectedLabel = items.getOrNull(selectedIndex).orEmpty()
 
-    BasicComponent(
+    AdaptiveInfoRow(
         title = title,
         summary = summary,
         leftAction = leftAction,
@@ -178,23 +661,30 @@ fun GlassDropdownRow(
             ) {
                 Text(
                     text = selectedLabel,
-                    style = MiuixTheme.textStyles.body2,
-                    color = colors.onSurfaceVariantActions,
+                    fontSize = 14.sp,
+                    color = actionHintColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Icon(
+                androidx.compose.material3.Icon(
                     imageVector = Icons.Rounded.UnfoldMore,
                     contentDescription = null,
-                    tint = colors.onSurfaceVariantActions,
+                    tint = actionHintColor,
                     modifier = Modifier.size(18.dp),
                 )
             }
         },
-        modifier = Modifier.onGloballyPositioned { coords ->
-            anchorBounds = coords.boundsInRoot()
-        },
         onClick = { expanded = true },
+    )
+
+    // Invisible anchor tracker to capture row's root bounds reliably
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(0.dp)
+            .onGloballyPositioned { coords ->
+                anchorBounds = coords.boundsInRoot()
+            },
     )
 
     GlassOverlayLayer(active = isVisible) {
@@ -207,7 +697,7 @@ fun GlassDropdownRow(
         val marginPx = with(density) { 16.dp.toPx() }
         val topSafePx = with(density) { 48.dp.toPx() }
         val bottomSafePx = with(density) { 112.dp.toPx() }
-        val gapPx = with(density) { 4.dp.toPx() }
+        val gapPx = with(density) { 6.dp.toPx() }
 
         val estHeightPx = if (menuSize.height > 0) {
             menuSize.height.toFloat()
@@ -220,12 +710,15 @@ fun GlassDropdownRow(
             with(density) { 230.dp.toPx() }
         }
 
-        val opensUp = anchorBounds.bottom + gapPx + estHeightPx > screenHeightPx - bottomSafePx &&
-            anchorBounds.top - gapPx - estHeightPx > topSafePx
+        // anchorBounds is at the bottom edge of the row
+        val rowBottom = anchorBounds.bottom
+        val rowTop = (rowBottom - with(density) { 64.dp.toPx() }).coerceAtLeast(topSafePx)
+        val opensUp = rowBottom + gapPx + estHeightPx > screenHeightPx - bottomSafePx &&
+            rowTop - gapPx - estHeightPx > topSafePx
         val yPx = if (opensUp) {
-            (anchorBounds.top - gapPx - estHeightPx).coerceAtLeast(topSafePx)
+            (rowTop - gapPx - estHeightPx).coerceAtLeast(topSafePx)
         } else {
-            (anchorBounds.bottom + gapPx).coerceAtMost(screenHeightPx - bottomSafePx - estHeightPx)
+            (rowBottom + gapPx).coerceAtMost(screenHeightPx - bottomSafePx - estHeightPx)
         }
         val xPx = (anchorBounds.right - estWidthPx - marginPx)
             .coerceIn(marginPx, (screenWidthPx - estWidthPx - marginPx).coerceAtLeast(marginPx))
@@ -240,15 +733,15 @@ fun GlassDropdownRow(
             AnimatedVisibility(
                 visibleState = transitionState,
                 enter = scaleIn(
-                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 480f),
-                    initialScale = 0.84f,
-                    transformOrigin = TransformOrigin(1f, if (opensUp) 1f else 0f),
-                ) + fadeIn(tween(150)),
+                    animationSpec = spring(dampingRatio = 0.62f, stiffness = 380f),
+                    initialScale = 0.66f,
+                    transformOrigin = TransformOrigin(0.92f, if (opensUp) 1f else 0f),
+                ) + fadeIn(tween(120)),
                 exit = scaleOut(
-                    animationSpec = tween(140),
-                    targetScale = 0.86f,
-                    transformOrigin = TransformOrigin(1f, if (opensUp) 1f else 0f),
-                ) + fadeOut(tween(120)),
+                    animationSpec = spring(dampingRatio = 0.90f, stiffness = 500f),
+                    targetScale = 0.72f,
+                    transformOrigin = TransformOrigin(0.92f, if (opensUp) 1f else 0f),
+                ) + fadeOut(tween(110)),
                 modifier = Modifier
                     .offset { IntOffset(xPx.roundToInt(), yPx.roundToInt()) }
                     .onSizeChanged { menuSize = it },
@@ -257,7 +750,7 @@ fun GlassDropdownRow(
                 val glassTint = if (style.isDark) {
                     Color(0xFF1C1E24).copy(alpha = 0.64f)
                 } else {
-                    Color(0xFFFDFEFF).copy(alpha = 0.72f)
+                    Color(0xFFFDFEFF).copy(alpha = 0.74f)
                 }
                 val surfaceModifier = if (backdrop != null) {
                     Modifier.drawBackdrop(
@@ -293,7 +786,7 @@ fun GlassDropdownRow(
 
                 Column(
                     modifier = Modifier
-                        .widthIn(min = 205.dp, max = 276.dp)
+                        .widthIn(min = 210.dp, max = 280.dp)
                         .then(surfaceModifier)
                         .pointerInput(Unit) { detectTapGestures { } }
                         .padding(vertical = 8.dp, horizontal = 6.dp),
@@ -302,11 +795,11 @@ fun GlassDropdownRow(
                     items.forEachIndexed { index, label ->
                         val isSelected = index == selectedIndex
                         val pillBg = if (isSelected) {
-                            colors.primary.copy(alpha = if (style.isDark) 0.20f else 0.13f)
+                            accentColor.copy(alpha = if (style.isDark) 0.22f else 0.14f)
                         } else {
                             Color.Transparent
                         }
-                        val rowTextColor = if (isSelected) colors.primary else colors.onSurface
+                        val rowTextColor = if (isSelected) accentColor else onSurfaceColor
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -324,17 +817,17 @@ fun GlassDropdownRow(
                         ) {
                             Text(
                                 text = label,
-                                style = MiuixTheme.textStyles.body1,
+                                fontSize = 15.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                 color = rowTextColor,
                                 modifier = Modifier.weight(1f),
                             )
                             if (isSelected) {
                                 Spacer(Modifier.width(8.dp))
-                                Icon(
+                                androidx.compose.material3.Icon(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
-                                    tint = colors.primary,
+                                    tint = accentColor,
                                     modifier = Modifier.size(18.dp),
                                 )
                             }
@@ -355,11 +848,15 @@ fun GlassDialog(
     onConfirm: () -> Unit,
     confirmEnabled: Boolean = true,
     destructive: Boolean = false,
-    dismissText: String = "取消",
+    dismissText: String = stringResource(R.string.action_cancel),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
     val style = LocalFidoStyle.current
+    val onSurfaceColor = if (style.uiStyle == UiStyle.MIUIX) {
+        MiuixTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
     val backdrop = LocalPageBackdrop.current
 
     val transitionState = remember { MutableTransitionState(false) }
@@ -391,12 +888,12 @@ fun GlassDialog(
                 AnimatedVisibility(
                     visibleState = transitionState,
                     enter = scaleIn(
-                        animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
-                        initialScale = 0.90f,
-                    ) + fadeIn(tween(160)),
+                        animationSpec = spring(dampingRatio = 0.68f, stiffness = 400f),
+                        initialScale = 0.82f,
+                    ) + fadeIn(tween(140)),
                     exit = scaleOut(
                         animationSpec = tween(130),
-                        targetScale = 0.92f,
+                        targetScale = 0.88f,
                     ) + fadeOut(tween(120)),
                 ) {
                     val dialogShape = RoundedCornerShape(26.dp)
@@ -432,7 +929,7 @@ fun GlassDialog(
                     } else {
                         Modifier
                             .clip(dialogShape)
-                            .background(colors.surfaceContainer)
+                            .background(style.cardContainer)
                     }
 
                     Column(
@@ -446,9 +943,9 @@ fun GlassDialog(
                     ) {
                         Text(
                             text = title,
-                            style = MiuixTheme.textStyles.title4,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = colors.onSurface,
+                            color = onSurfaceColor,
                         )
                         Spacer(Modifier.height(12.dp))
                         content()
@@ -457,25 +954,55 @@ fun GlassDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            TextButton(
-                                text = dismissText,
-                                onClick = onDismissRequest,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(
-                                text = confirmText,
-                                onClick = onConfirm,
-                                enabled = confirmEnabled,
-                                colors = if (destructive) {
-                                    ButtonDefaults.textButtonColors(
-                                        color = colors.error,
-                                        textColor = colors.onError,
-                                    )
-                                } else {
-                                    ButtonDefaults.textButtonColorsPrimary()
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
+                            if (style.uiStyle == UiStyle.MIUIX) {
+                                MiuixTextButton(
+                                    text = dismissText,
+                                    onClick = onDismissRequest,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                MiuixTextButton(
+                                    text = confirmText,
+                                    onClick = onConfirm,
+                                    enabled = confirmEnabled,
+                                    colors = if (destructive) {
+                                        MiuixButtonDefaults.textButtonColors(
+                                            color = MiuixTheme.colorScheme.error,
+                                            textColor = MiuixTheme.colorScheme.onError,
+                                        )
+                                    } else {
+                                        MiuixButtonDefaults.textButtonColorsPrimary()
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            } else {
+                                androidx.compose.material3.OutlinedButton(
+                                    onClick = onDismissRequest,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(44.dp),
+                                ) {
+                                    Text(dismissText)
+                                }
+                                Button(
+                                    onClick = onConfirm,
+                                    enabled = confirmEnabled,
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = if (destructive) {
+                                        ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.error,
+                                            contentColor = MaterialTheme.colorScheme.onError,
+                                        )
+                                    } else {
+                                        ButtonDefaults.buttonColors()
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(44.dp),
+                                ) {
+                                    Text(confirmText)
+                                }
+                            }
                         }
                     }
                 }
@@ -492,8 +1019,10 @@ fun GlassSearchBar(
     backdrop: Backdrop? = null,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
     val style = LocalFidoStyle.current
+    val onSurface = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface
+    val hintColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.onSurfaceVariantSummary else MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
     val pillShape = CircleShape
 
     val glassTint = if (style.isDark) {
@@ -516,7 +1045,7 @@ fun GlassSearchBar(
     } else {
         Modifier
             .clip(pillShape)
-            .background(colors.surfaceContainer)
+            .background(style.cardContainer)
     }
 
     Row(
@@ -527,10 +1056,10 @@ fun GlassSearchBar(
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
+        androidx.compose.material3.Icon(
             imageVector = Icons.Rounded.Search,
             contentDescription = null,
-            tint = colors.onSurfaceVariantActions,
+            tint = hintColor,
             modifier = Modifier.size(20.dp),
         )
         Spacer(Modifier.width(10.dp))
@@ -541,8 +1070,8 @@ fun GlassSearchBar(
             if (query.isEmpty()) {
                 Text(
                     text = placeholder,
-                    style = MiuixTheme.textStyles.body1,
-                    color = colors.onSurfaceVariantSummary,
+                    fontSize = 15.sp,
+                    color = hintColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -552,20 +1081,20 @@ fun GlassSearchBar(
                 onValueChange = onQueryChange,
                 singleLine = true,
                 textStyle = TextStyle(
-                    color = colors.onSurface,
+                    color = onSurface,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Normal,
                 ),
-                cursorBrush = SolidColor(colors.primary),
+                cursorBrush = SolidColor(accent),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         if (query.isNotEmpty()) {
             Spacer(Modifier.width(6.dp))
-            Icon(
+            androidx.compose.material3.Icon(
                 imageVector = Icons.Rounded.Close,
-                contentDescription = "清除",
-                tint = colors.onSurfaceVariantActions,
+                contentDescription = stringResource(R.string.cd_clear),
+                tint = hintColor,
                 modifier = Modifier
                     .size(20.dp)
                     .clip(CircleShape)

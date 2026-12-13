@@ -5,41 +5,46 @@ import android.nfc.NfcAdapter
 import android.nfc.cardemulation.CardEmulation
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.add
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Nfc
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.Usb
-import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,14 +53,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import dev.antigravity.fidokey.R
 import dev.antigravity.fidokey.protocol.AuditEvent
 import dev.antigravity.fidokey.protocol.CredentialRecord
 import dev.antigravity.fidokey.protocol.PinState
@@ -65,35 +74,14 @@ import dev.antigravity.fidokey.transport.usb.UsbServiceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.extra.SuperArrow
-import top.yukonga.miuix.kmp.extra.SuperSwitch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun MiuixStatusTab(
+fun StatusScreen(
     bottomSpace: Dp,
     usbState: UsbServiceState,
     usbError: String?,
@@ -104,8 +92,14 @@ fun MiuixStatusTab(
     onRefreshDiagnostics: () -> Unit,
 ) {
     val context = LocalContext.current
-    val scrollBehavior = MiuixScrollBehavior()
-    val colors = MiuixTheme.colorScheme
+    val style = LocalFidoStyle.current
+    val isDark = style.isDark
+    val primaryColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
+    val onSurfaceColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface
+    val secondaryTextColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.onSurfaceVariantSummary else MaterialTheme.colorScheme.onSurfaceVariant
+    val iconTintColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.onSurfaceVariantActions else MaterialTheme.colorScheme.onSurfaceVariant
+    val errorColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.error else MaterialTheme.colorScheme.error
+
     val nfcAdapter = remember { NfcAdapter.getDefaultAdapter(context) }
     val nfcEnabled = nfcAdapter?.isEnabled == true
     val hceRegistered = remember(nfcAdapter) {
@@ -118,25 +112,15 @@ fun MiuixStatusTab(
             )
         }.getOrDefault(true)
     }
-    val isUsbActive = usbState is UsbServiceState.Running || usbState is UsbServiceState.Starting
-    val isUsbRunning = usbState is UsbServiceState.Running
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = "FIDO2 金鑰",
-                scrollBehavior = scrollBehavior,
-            )
-        },
-        popupHost = { },
-        contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
-    ) { innerPadding ->
+    val isUsbActive = usbState is UsbServiceState.Running || usbState is UsbServiceState.Starting
+    val isUsbConnected = usbState is UsbServiceState.Running && usbState.usbConnected
+
+    AdaptiveScaffold(title = stringResource(R.string.title_home)) { innerPadding, _, scrollModifier ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
+                .then(scrollModifier),
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
@@ -146,145 +130,206 @@ fun MiuixStatusTab(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             overscrollEffect = null,
         ) {
-            // Hero USB-C Status Card (KernelSU-style prominent state card)
+            // 1. KernelSU-style Hero Banner Card (tap anywhere to toggle USB-C mode)
             item {
-                val heroColors = when (usbState) {
-                    is UsbServiceState.Running -> CardDefaults.defaultColors(
-                        color = colors.primaryContainer,
-                        contentColor = colors.onPrimaryContainer,
+                val (heroBg, heroFg, heroAccent) = when {
+                    isUsbConnected -> Triple(
+                        if (isDark) Color(0xFF173322) else Color(0xFFDCF3E4),
+                        if (isDark) Color(0xFFF0FAF3) else Color(0xFF0E331C),
+                        if (isDark) Color(0xFF30D158) else Color(0xFF1A8C3C),
                     )
-                    is UsbServiceState.Error -> CardDefaults.defaultColors(
-                        color = colors.errorContainer,
-                        contentColor = colors.onErrorContainer,
+                    usbState is UsbServiceState.Running || usbState is UsbServiceState.Starting -> Triple(
+                        if (isDark) Color(0xFF132946) else Color(0xFFDCEBFF),
+                        if (isDark) Color(0xFFEAF2FF) else Color(0xFF0D284D),
+                        primaryColor,
                     )
-                    else -> CardDefaults.defaultColors()
+                    usbState is UsbServiceState.Error -> Triple(
+                        if (isDark) Color(0xFF3E191B) else Color(0xFFFDE2E2),
+                        if (isDark) Color(0xFFFFECEC) else Color(0xFF5A1114),
+                        errorColor,
+                    )
+                    else -> Triple(
+                        style.cardContainer,
+                        onSurfaceColor,
+                        secondaryTextColor.copy(alpha = 0.55f),
+                    )
                 }
-                val iconTint = when (usbState) {
-                    is UsbServiceState.Running -> colors.primary
-                    is UsbServiceState.Error -> colors.error
-                    else -> colors.onSurfaceVariantSummary
+
+                val heroTitle = when (usbState) {
+                    is UsbServiceState.Running -> stringResource(if (usbState.usbConnected) R.string.hero_usb_running else R.string.hero_usb_standby)
+                    is UsbServiceState.Starting -> stringResource(R.string.hero_usb_starting)
+                    is UsbServiceState.Error -> stringResource(R.string.hero_usb_error)
+                    is UsbServiceState.Stopped -> stringResource(R.string.hero_usb_stopped)
                 }
-                Card(
+                val heroSub = when (usbState) {
+                    is UsbServiceState.Running -> if (usbState.usbConnected) {
+                        stringResource(R.string.hero_sub_running, usbState.deviceNode)
+                    } else {
+                        stringResource(R.string.hero_sub_standby)
+                    }
+                    is UsbServiceState.Starting -> stringResource(R.string.hero_sub_starting)
+                    is UsbServiceState.Error -> usbState.message
+                    is UsbServiceState.Stopped -> stringResource(R.string.hero_sub_stopped)
+                }
+                val badgeText = when {
+                    isUsbConnected -> stringResource(R.string.hero_badge_usb)
+                    isUsbActive -> stringResource(R.string.hero_badge_standby)
+                    else -> stringResource(R.string.hero_badge_off)
+                }
+
+                AdaptiveCard(
                     modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(16.dp),
-                    colors = heroColors,
+                    containerColor = heroBg,
+                    contentColor = heroFg,
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 132.dp)
+                            .clip(RoundedCornerShape(style.cardRadius))
+                            .clickable { onToggleUsb(!isUsbActive) }
+                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                    ) {
+                        Icon(
+                            imageVector = when {
+                                isUsbConnected -> Icons.Rounded.CheckCircleOutline
+                                usbState is UsbServiceState.Error -> Icons.Rounded.ErrorOutline
+                                else -> Icons.Rounded.Usb
+                            },
+                            contentDescription = null,
+                            tint = heroAccent,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .offset(x = 22.dp, y = 22.dp)
+                                .size(116.dp),
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(end = 92.dp),
                         ) {
+                            Text(
+                                text = heroTitle,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = heroFg,
+                            )
+                            Spacer(Modifier.height(6.dp))
                             Row(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Icon(
-                                    imageVector = when (usbState) {
-                                        is UsbServiceState.Error -> Icons.Rounded.ErrorOutline
-                                        is UsbServiceState.Running -> Icons.Rounded.VerifiedUser
-                                        else -> Icons.Rounded.Usb
-                                    },
-                                    contentDescription = null,
-                                    tint = iconTint,
-                                    modifier = Modifier.size(28.dp),
+                                Text(
+                                    text = heroSub,
+                                    fontSize = 13.sp,
+                                    color = heroFg.copy(alpha = 0.85f),
+                                    modifier = Modifier.weight(1f, fill = false),
                                 )
-                                Spacer(Modifier.width(14.dp))
-                                Column {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(heroAccent.copy(alpha = if (isDark) 0.25f else 0.16f))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                ) {
                                     Text(
-                                        text = when (usbState) {
-                                            is UsbServiceState.Running -> if (usbState.usbConnected) "USB-C 金鑰運作中" else "USB-C 金鑰待插線"
-                                            is UsbServiceState.Starting -> "正在掛載 USB HID…"
-                                            is UsbServiceState.Error -> "USB-C 啟動異常"
-                                            is UsbServiceState.Stopped -> "USB-C 金鑰待命"
-                                        },
-                                        style = MiuixTheme.textStyles.headline1,
+                                        text = badgeText,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (isUsbRunning) colors.onPrimaryContainer else colors.onSurface,
-                                    )
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        text = when (usbState) {
-                                            is UsbServiceState.Running -> if (usbState.usbConnected) {
-                                                "${usbState.deviceNode} · 已保留 ADB 調試"
-                                            } else {
-                                                "待命中（拔線自動釋放 /dev/hidg0，插上電腦自動重連）"
-                                            }
-                                            is UsbServiceState.Starting -> "正在配置 KernelSU ConfigFS hid.fido…"
-                                            is UsbServiceState.Error -> usbState.message
-                                            is UsbServiceState.Stopped -> "點擊右側開關以啟用實體金鑰（平時不影響充電與傳檔）"
-                                        },
-                                        style = MiuixTheme.textStyles.body2,
-                                        color = if (isUsbRunning) {
-                                            colors.onPrimaryContainer.copy(alpha = 0.85f)
-                                        } else {
-                                            colors.onSurfaceVariantSummary
-                                        },
+                                        color = heroAccent,
                                     )
                                 }
                             }
-                            Switch(
-                                checked = isUsbActive,
-                                onCheckedChange = onToggleUsb,
-                            )
-                        }
-                        if (!usbError.isNullOrBlank()) {
-                            Spacer(Modifier.height(8.dp))
+                            if (!usbError.isNullOrBlank()) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = usbError,
+                                    fontSize = 12.sp,
+                                    color = errorColor,
+                                )
+                            }
+                            Spacer(Modifier.height(20.dp))
                             Text(
-                                text = usbError,
-                                style = MiuixTheme.textStyles.body2,
-                                color = colors.error,
+                                text = stringResource(R.string.hero_protocol_footer),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = heroFg,
                             )
                         }
                     }
                 }
             }
 
+            // 2. KernelSU-style 4-row Hardware & Transport Info Card
             item {
-                SmallTitle(text = "傳輸介面與核心環境")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(0.dp),
-                ) {
+                AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
                     val nfcSummary = when {
-                        nfcAdapter == null -> "此裝置無 NFC 硬體"
-                        !nfcEnabled -> "手機 NFC 尚未開啟，請於系統設定啟用"
-                        cardEmulationOnlyActive -> "純卡片模擬模式已啟用（鎖屏可用，已避免觸發 Apple Pay）"
-                        hceRegistered -> "已待命（AID: A0000006472F0001 · 鎖屏點亮可用）"
-                        else -> "HCE 服務已註冊（AID: A0000006472F0001）"
+                        nfcAdapter == null -> stringResource(R.string.info_nfc_missing)
+                        !nfcEnabled -> stringResource(R.string.info_nfc_disabled)
+                        cardEmulationOnlyActive -> stringResource(R.string.info_nfc_card_only)
+                        hceRegistered -> stringResource(R.string.info_nfc_ready)
+                        else -> stringResource(R.string.info_nfc_registered)
                     }
-                    BasicComponent(
-                        title = "NFC HCE 無線感應",
+                    AdaptiveInfoRow(
+                        title = stringResource(R.string.info_nfc_title),
                         summary = nfcSummary,
                         leftAction = {
                             Icon(
                                 imageVector = Icons.Rounded.Nfc,
                                 contentDescription = null,
-                                tint = colors.primary,
+                                tint = primaryColor,
                                 modifier = Modifier.padding(end = 16.dp),
                             )
                         },
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
                     val d = diagnostics
-                    val diagSummary = if (d == null) {
-                        "正在檢測 Root 與 ConfigFS HID 環境…"
-                    } else {
-                        "KernelSU：${if (d.hasRoot) "正常" else "未取得"} · " +
-                            "ConfigFS：${if (d.hasConfigFsGadget) d.udcName.ifBlank { "支援" } else "不支援"} · " +
-                            "HID：${if (d.hasHidFunctionSupport) "核心內建" else "未偵測"}"
-                    }
-                    BasicComponent(
-                        title = "核心與 Root 環境診斷",
-                        summary = diagSummary,
+                    AdaptiveInfoRow(
+                        title = stringResource(R.string.info_root_title),
+                        summary = when {
+                            d == null -> stringResource(R.string.info_root_checking)
+                            d.hasRoot -> stringResource(R.string.info_root_ok)
+                            else -> d.detail.ifBlank { stringResource(R.string.info_root_denied) }
+                        },
+                        leftAction = {
+                            Icon(
+                                imageVector = Icons.Rounded.Security,
+                                contentDescription = null,
+                                tint = iconTintColor,
+                                modifier = Modifier.padding(end = 16.dp),
+                            )
+                        },
+                    )
+
+                    AdaptiveInfoRow(
+                        title = stringResource(R.string.info_configfs_title),
+                        summary = when {
+                            d == null -> stringResource(R.string.info_root_checking)
+                            d.hasConfigFsGadget -> stringResource(R.string.info_configfs_supported, d.udcName.ifBlank { "-" })
+                            else -> stringResource(R.string.info_configfs_unsupported)
+                        },
+                        leftAction = {
+                            Icon(
+                                imageVector = Icons.Rounded.Usb,
+                                contentDescription = null,
+                                tint = iconTintColor,
+                                modifier = Modifier.padding(end = 16.dp),
+                            )
+                        },
+                    )
+
+                    AdaptiveInfoRow(
+                        title = stringResource(R.string.info_hid_title),
+                        summary = when {
+                            d == null -> stringResource(R.string.info_root_checking)
+                            d.hasHidFunctionSupport -> stringResource(R.string.info_hid_supported)
+                            else -> stringResource(R.string.info_hid_unsupported)
+                        },
                         leftAction = {
                             Icon(
                                 imageVector = Icons.Rounded.DeveloperBoard,
                                 contentDescription = null,
-                                tint = colors.onSurfaceVariantActions,
+                                tint = iconTintColor,
                                 modifier = Modifier.padding(end = 16.dp),
                             )
                         },
@@ -292,8 +337,8 @@ fun MiuixStatusTab(
                             IconButton(onClick = onRefreshDiagnostics) {
                                 Icon(
                                     imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = "重新檢測",
-                                    tint = colors.onSurfaceVariantActions,
+                                    contentDescription = stringResource(R.string.cd_refresh),
+                                    tint = iconTintColor,
                                 )
                             }
                         },
@@ -302,21 +347,19 @@ fun MiuixStatusTab(
                 }
             }
 
+            // 3. Recent Activity Card
             item {
-                SmallTitle(text = "最近操作紀錄")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(0.dp),
-                ) {
+                AdaptiveSectionTitle(stringResource(R.string.section_recent_activity))
+                AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
                     if (auditEvents.isEmpty()) {
-                        BasicComponent(
-                            title = "尚無驗證紀錄",
-                            summary = "透過 USB-C 或 NFC 註冊／登入 Passkey 後，紀錄會顯示在這裡。",
+                        AdaptiveInfoRow(
+                            title = stringResource(R.string.activity_empty_title),
+                            summary = stringResource(R.string.activity_empty_summary),
                             leftAction = {
                                 Icon(
                                     imageVector = Icons.Rounded.Security,
                                     contentDescription = null,
-                                    tint = colors.onSurfaceVariantActions,
+                                    tint = iconTintColor,
                                     modifier = Modifier.padding(end = 16.dp),
                                 )
                             },
@@ -325,27 +368,27 @@ fun MiuixStatusTab(
                         val fmt = remember { SimpleDateFormat("MM/dd HH:mm:ss", Locale.getDefault()) }
                         val recent = auditEvents.take(15)
                         recent.forEachIndexed { index, ev ->
-                            BasicComponent(
+                            AdaptiveInfoRow(
                                 title = "${ev.action} · ${ev.rpId}",
                                 summary = ev.detail.ifBlank { null },
                                 rightActions = {
                                     Column(horizontalAlignment = Alignment.End) {
                                         Text(
                                             text = ev.transport.name,
-                                            style = MiuixTheme.textStyles.footnote1,
-                                            color = colors.primary,
+                                            fontSize = 12.sp,
+                                            color = primaryColor,
                                             fontWeight = FontWeight.Medium,
                                         )
                                         Text(
                                             text = fmt.format(Date(ev.timestampEpochMs)),
-                                            style = MiuixTheme.textStyles.footnote1,
-                                            color = colors.onSurfaceVariantSummary,
+                                            fontSize = 11.sp,
+                                            color = secondaryTextColor,
                                         )
                                     }
                                 },
                             )
                             if (index < recent.lastIndex) {
-                                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                                AdaptiveDivider()
                             }
                         }
                     }
@@ -356,13 +399,16 @@ fun MiuixStatusTab(
 }
 
 @Composable
-fun MiuixPasskeysTab(
+fun PasskeysScreen(
     bottomSpace: Dp,
     credentials: List<CredentialRecord>,
     onDelete: (CredentialRecord) -> Unit,
 ) {
-    val scrollBehavior = MiuixScrollBehavior()
-    val colors = MiuixTheme.colorScheme
+    val style = LocalFidoStyle.current
+    val iconTintColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.onSurfaceVariantActions else MaterialTheme.colorScheme.onSurfaceVariant
+    val secondaryTextColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.onSurfaceVariantSummary else MaterialTheme.colorScheme.onSurfaceVariant
+    val errorColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.error else MaterialTheme.colorScheme.error
+
     var query by remember { mutableStateOf("") }
     var pendingDelete by remember { mutableStateOf<CredentialRecord?>(null) }
     val fmt = remember { SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.getDefault()) }
@@ -377,25 +423,14 @@ fun MiuixPasskeysTab(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = "Passkeys",
-                scrollBehavior = scrollBehavior,
-            )
-        },
-        popupHost = { },
-        contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
-    ) { innerPadding ->
+    AdaptiveScaffold(title = stringResource(R.string.title_passkeys)) { innerPadding, _, scrollModifier ->
         val listBackdrop = rememberLayerBackdrop()
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .layerBackdrop(listBackdrop)
-                    .scrollEndHaptic()
-                    .overScrollVertical()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    .then(scrollModifier),
                 contentPadding = PaddingValues(
                     start = 12.dp,
                     end = 12.dp,
@@ -406,43 +441,48 @@ fun MiuixPasskeysTab(
                 overscrollEffect = null,
             ) {
                 item {
-                    SmallTitle(text = "已儲存金鑰 (${filtered.size})")
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(0.dp),
-                    ) {
+                    AdaptiveSectionTitle(stringResource(R.string.section_saved_keys, filtered.size))
+                    AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
                         if (filtered.isEmpty()) {
-                            BasicComponent(
-                                title = if (credentials.isEmpty()) "尚未儲存任何 Passkey" else "找不到符合的金鑰",
-                                summary = if (credentials.isEmpty()) "在支援網站註冊硬體安全金鑰後會顯示於此" else "請嘗試其他網域或使用者名稱",
+                            AdaptiveInfoRow(
+                                title = stringResource(if (credentials.isEmpty()) R.string.passkeys_empty_title else R.string.passkeys_no_match_title),
+                                summary = stringResource(if (credentials.isEmpty()) R.string.passkeys_empty_summary else R.string.passkeys_no_match_summary),
                                 leftAction = {
                                     Icon(
                                         imageVector = Icons.Rounded.Key,
                                         contentDescription = null,
-                                        tint = colors.onSurfaceVariantActions,
+                                        tint = iconTintColor,
                                         modifier = Modifier.padding(end = 16.dp),
                                     )
                                 },
                             )
                         } else {
                             filtered.forEachIndexed { index, cred ->
-                                val account = cred.userName ?: cred.userDisplayName ?: "無使用者名稱"
-                                val typeTag = if (cred.discoverable) "Passkey (Resident)" else "Non-resident / U2F"
-                                BasicComponent(
+                                val account = cred.userName ?: cred.userDisplayName ?: stringResource(R.string.passkeys_no_username)
+                                val typeTag = stringResource(
+                                    if (cred.discoverable) R.string.passkeys_type_resident else R.string.passkeys_type_non_resident,
+                                )
+                                val meta = stringResource(
+                                    R.string.passkeys_meta_fmt,
+                                    typeTag,
+                                    cred.signCount,
+                                    fmt.format(Date(cred.createdAtEpochMs)),
+                                )
+                                AdaptiveInfoRow(
                                     title = cred.rpId,
-                                    summary = "$account\n$typeTag · 簽章 ${cred.signCount} 次 · ${fmt.format(Date(cred.createdAtEpochMs))}",
+                                    summary = "$account\n$meta",
                                     rightActions = {
                                         IconButton(onClick = { pendingDelete = cred }) {
                                             Icon(
                                                 imageVector = Icons.Rounded.DeleteOutline,
-                                                contentDescription = "刪除",
-                                                tint = colors.error,
+                                                contentDescription = stringResource(R.string.cd_delete),
+                                                tint = errorColor,
                                             )
                                         }
                                     },
                                 )
                                 if (index < filtered.lastIndex) {
-                                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                                    AdaptiveDivider()
                                 }
                             }
                         }
@@ -453,7 +493,7 @@ fun MiuixPasskeysTab(
             GlassSearchBar(
                 query = query,
                 onQueryChange = { query = it },
-                placeholder = "搜尋網站網域或帳號…",
+                placeholder = stringResource(R.string.search_passkeys_placeholder),
                 backdrop = listBackdrop,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -468,9 +508,9 @@ fun MiuixPasskeysTab(
 
     GlassDialog(
         show = pendingDelete != null,
-        title = "刪除 Passkey？",
+        title = stringResource(R.string.dialog_delete_title),
         onDismissRequest = { pendingDelete = null },
-        confirmText = "刪除",
+        confirmText = stringResource(R.string.action_delete),
         destructive = true,
         onConfirm = {
             pendingDelete?.let(onDelete)
@@ -480,16 +520,16 @@ fun MiuixPasskeysTab(
         val target = pendingDelete
         if (target != null) {
             Text(
-                text = "確定要刪除 ${target.rpId} (${target.userName ?: ""}) 嗎？刪除後將無法用此手機登入該帳號。",
-                style = MiuixTheme.textStyles.body2,
-                color = colors.onSurfaceVariantSummary,
+                text = stringResource(R.string.dialog_delete_msg, target.rpId, target.userName.orEmpty()),
+                fontSize = 14.sp,
+                color = secondaryTextColor,
             )
         }
     }
 }
 
 @Composable
-fun MiuixSettingsTab(
+fun SettingsScreen(
     bottomSpace: Dp,
     pinState: PinState,
     nfcAutoApprove: Boolean,
@@ -513,8 +553,12 @@ fun MiuixSettingsTab(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val scrollBehavior = MiuixScrollBehavior()
-    val colors = MiuixTheme.colorScheme
+    val style = LocalFidoStyle.current
+    val primaryColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
+    val onSurfaceColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface
+    val secondaryTextColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.onSurfaceVariantSummary else MaterialTheme.colorScheme.onSurfaceVariant
+    val iconTintColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.onSurfaceVariantActions else MaterialTheme.colorScheme.onSurfaceVariant
+    val errorColor = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.error else MaterialTheme.colorScheme.error
 
     var showPinDialog by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
@@ -534,12 +578,12 @@ fun MiuixSettingsTab(
                 val data = withContext(Dispatchers.Default) { onExportBackup(pw) }
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { it.write(data) }
-                        ?: error("無法寫入檔案")
+                        ?: error(context.getString(R.string.err_write_file))
                 }
             }.onSuccess {
-                onMessage("已成功匯出加密備份")
+                onMessage(context.getString(R.string.msg_export_ok))
             }.onFailure {
-                onMessage("匯出失敗：${it.message}")
+                onMessage(context.getString(R.string.msg_export_fail, it.message.orEmpty()))
             }
         }
     }
@@ -553,7 +597,7 @@ fun MiuixSettingsTab(
                 context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             }
             if (bytes == null) {
-                onMessage("無法讀取備份檔")
+                onMessage(context.getString(R.string.msg_import_read_fail))
             } else {
                 pendingImportBytes = bytes
                 showImportDialog = true
@@ -561,22 +605,11 @@ fun MiuixSettingsTab(
         }
     }
 
-    // NOTE: Do NOT override popupHost here — SuperDropdown relies on Scaffold's default MiuixPopupHost!
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = "設定",
-                scrollBehavior = scrollBehavior,
-            )
-        },
-        contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
-    ) { innerPadding ->
+    AdaptiveScaffold(title = stringResource(R.string.title_settings)) { innerPadding, _, scrollModifier ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
+                .then(scrollModifier),
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
@@ -586,55 +619,57 @@ fun MiuixSettingsTab(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             overscrollEffect = null,
         ) {
-            // 1. Verification Mode
+            // 1. Verification & Notifications
             item {
-                SmallTitle(text = "驗證與確認方式")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(0.dp),
-                ) {
-                    SuperSwitch(
+                AdaptiveSectionTitle(stringResource(R.string.section_verification))
+                AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
+                    AdaptiveSwitchRow(
                         checked = nfcAutoApprove,
                         onCheckedChange = onToggleNfcAutoApprove,
-                        title = "NFC 靠卡即確認（推薦）",
-                        summary = "點亮螢幕或鎖屏狀態靠卡直接通過並提示，避免 iPhone NFC 逾時。",
+                        title = stringResource(R.string.setting_nfc_auto_title),
+                        summary = stringResource(R.string.setting_nfc_auto_summary),
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    SuperSwitch(
+                    AdaptiveDivider()
+                    AdaptiveSwitchRow(
                         checked = usbAutoApprove,
                         onCheckedChange = onToggleUsbAutoApprove,
-                        title = "USB-C 免生物辨識確認",
-                        summary = "開啟後即使手機鎖屏或黑屏，插上電腦也能直接通過驗證（建議搭配 FIDO2 PIN）。",
+                        title = stringResource(R.string.setting_usb_auto_title),
+                        summary = stringResource(R.string.setting_usb_auto_summary),
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    SuperSwitch(
+                    AdaptiveDivider()
+                    AdaptiveSwitchRow(
                         checked = notifyOnVerify,
                         onCheckedChange = onToggleNotifyOnVerify,
-                        title = "驗證完成後發送通知",
-                        summary = "每次透過 USB-C 或 NFC 完成註冊／登入驗證後，推送一則 App 通知紀錄。",
+                        title = stringResource(R.string.setting_notify_title),
+                        summary = stringResource(R.string.setting_notify_summary),
+                        leftAction = {
+                            Icon(
+                                imageVector = Icons.Rounded.NotificationsActive,
+                                contentDescription = null,
+                                tint = primaryColor,
+                                modifier = Modifier.padding(end = 16.dp),
+                            )
+                        },
                     )
                 }
             }
 
-            // 2. Sound & Haptics Card
+            // 2. Sound & Haptics
             item {
-                SmallTitle(text = "音效與震動回饋")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(0.dp),
-                ) {
-                    val soundItems = remember { SoundPreset.entries.map { it.label } }
+                AdaptiveSectionTitle(stringResource(R.string.section_feedback))
+                AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
+                    val soundItems = SoundPreset.entries.map { stringResource(it.labelRes) }
                     val selectedSoundIdx = SoundPreset.entries.indexOf(feedbackConfig.soundPreset).coerceAtLeast(0)
                     GlassDropdownRow(
                         items = soundItems,
                         selectedIndex = selectedSoundIdx,
-                        title = "提示音預設",
-                        summary = feedbackConfig.soundPreset.desc,
+                        title = stringResource(R.string.setting_sound_preset),
+                        summary = stringResource(feedbackConfig.soundPreset.descRes),
                         leftAction = {
                             Icon(
                                 imageVector = Icons.Rounded.GraphicEq,
                                 contentDescription = null,
-                                tint = colors.primary,
+                                tint = primaryColor,
                                 modifier = Modifier.padding(end = 16.dp),
                             )
                         },
@@ -643,7 +678,7 @@ fun MiuixSettingsTab(
                             onUpdateFeedback { it.copy(soundPreset = preset) }
                         },
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    AdaptiveDivider()
 
                     Column(
                         modifier = Modifier
@@ -657,72 +692,69 @@ fun MiuixSettingsTab(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "提示音量（媒體音軌）",
-                                style = MiuixTheme.textStyles.headline1,
+                                text = stringResource(R.string.setting_sound_volume),
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Medium,
+                                color = onSurfaceColor,
                             )
                             Text(
                                 text = "${(feedbackConfig.soundVolume * 100).roundToInt()}%",
-                                style = MiuixTheme.textStyles.body2,
-                                color = colors.onSurfaceVariantSummary,
+                                fontSize = 13.sp,
+                                color = secondaryTextColor,
                             )
                         }
-                        Slider(
+                        AdaptiveSlider(
                             value = feedbackConfig.soundVolume,
                             onValueChange = { v -> onUpdateFeedback { it.copy(soundVolume = v) } },
                             enabled = feedbackConfig.soundPreset != SoundPreset.SILENT,
                         )
                     }
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    AdaptiveDivider()
 
-                    val hapticItems = remember { HapticStrength.entries.map { it.label } }
+                    val hapticItems = HapticStrength.entries.map { stringResource(it.labelRes) }
                     val selectedHapticIdx = HapticStrength.entries.indexOf(feedbackConfig.hapticStrength).coerceAtLeast(0)
                     GlassDropdownRow(
                         items = hapticItems,
                         selectedIndex = selectedHapticIdx,
-                        title = "線性馬達震動強度",
-                        summary = "測試確認時的觸覺回饋強度",
+                        title = stringResource(R.string.setting_haptic_strength),
+                        summary = stringResource(R.string.setting_haptic_summary),
                         onSelectedIndexChange = { idx ->
                             val level = HapticStrength.entries[idx]
                             onUpdateFeedback { it.copy(hapticStrength = level) }
                         },
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    AdaptiveDivider()
 
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
                     ) {
-                        TextButton(
-                            text = "立即測試音效與震動",
+                        AdaptivePrimaryButton(
+                            text = stringResource(R.string.btn_test_feedback),
                             onClick = { onTestFeedback(feedbackConfig) },
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
             }
 
-            // 3. Appearance Card
+            // 3. Appearance & Language (Style changes ONLY, layout remains identical)
             item {
-                SmallTitle(text = "外觀與介面風格")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(0.dp),
-                ) {
-                    val styleItems = remember { UiStyle.entries.map { it.label } }
+                AdaptiveSectionTitle(stringResource(R.string.section_appearance))
+                AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
+                    val styleItems = UiStyle.entries.map { stringResource(it.labelRes) }
                     val selectedStyleIdx = UiStyle.entries.indexOf(appearance.uiStyle).coerceAtLeast(0)
                     GlassDropdownRow(
                         items = styleItems,
                         selectedIndex = selectedStyleIdx,
-                        title = "介面風格",
-                        summary = appearance.uiStyle.desc,
+                        title = stringResource(R.string.setting_ui_style),
+                        summary = stringResource(appearance.uiStyle.descRes),
                         leftAction = {
                             Icon(
                                 imageVector = Icons.Rounded.Palette,
                                 contentDescription = null,
-                                tint = colors.primary,
+                                tint = primaryColor,
                                 modifier = Modifier.padding(end = 16.dp),
                             )
                         },
@@ -730,19 +762,41 @@ fun MiuixSettingsTab(
                             onUpdateAppearance { it.copy(uiStyle = UiStyle.entries[idx]) }
                         },
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    SuperSwitch(
+                    AdaptiveDivider()
+
+                    val langItems = AppLanguage.entries.map { stringResource(it.labelRes) }
+                    val selectedLangIdx = AppLanguage.entries.indexOf(appearance.language).coerceAtLeast(0)
+                    GlassDropdownRow(
+                        items = langItems,
+                        selectedIndex = selectedLangIdx,
+                        title = stringResource(R.string.setting_language),
+                        summary = stringResource(appearance.language.labelRes),
+                        leftAction = {
+                            Icon(
+                                imageVector = Icons.Rounded.Language,
+                                contentDescription = null,
+                                tint = primaryColor,
+                                modifier = Modifier.padding(end = 16.dp),
+                            )
+                        },
+                        onSelectedIndexChange = { idx ->
+                            onUpdateAppearance { it.copy(language = AppLanguage.entries[idx]) }
+                        },
+                    )
+                    AdaptiveDivider()
+
+                    AdaptiveSwitchRow(
                         checked = appearance.liquidGlassNav,
                         onCheckedChange = { enabled ->
                             onUpdateAppearance { it.copy(liquidGlassNav = enabled) }
                         },
-                        title = "液態玻璃懸浮導覽列",
-                        summary = "採用 AGSL 即時透鏡折射、色彩飽和度增強與彈性拖曳水滴膠囊",
+                        title = stringResource(R.string.setting_liquid_glass),
+                        summary = stringResource(R.string.setting_liquid_glass_summary),
                         leftAction = {
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                tint = colors.primary,
+                                tint = primaryColor,
                                 modifier = Modifier.padding(end = 16.dp),
                             )
                         },
@@ -752,54 +806,51 @@ fun MiuixSettingsTab(
 
             // 4. Security PIN & Backup
             item {
-                SmallTitle(text = "FIDO2 PIN 與備份")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(0.dp),
-                ) {
-                    SuperArrow(
-                        title = if (pinState.isPinSet) "更改 FIDO2 PIN 碼" else "設定 FIDO2 PIN 碼",
+                AdaptiveSectionTitle(stringResource(R.string.section_pin_backup))
+                AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
+                    AdaptiveArrowRow(
+                        title = stringResource(if (pinState.isPinSet) R.string.setting_pin_change else R.string.setting_pin_set),
                         summary = if (pinState.isPinSet) {
-                            "已設定 PIN（剩餘錯誤次數：${pinState.pinRetries}）"
+                            stringResource(R.string.setting_pin_summary_set, pinState.pinRetries)
                         } else {
-                            "尚未設定（搭配 USB-C 免生物辨識時強烈建議設定）"
+                            stringResource(R.string.setting_pin_summary_unset)
                         },
                         leftAction = {
                             Icon(
                                 imageVector = Icons.Rounded.Password,
                                 contentDescription = null,
-                                tint = colors.onSurfaceVariantActions,
+                                tint = iconTintColor,
                                 modifier = Modifier.padding(end = 16.dp),
                             )
                         },
                         onClick = { showPinDialog = true },
                     )
                     if (pinState.isPinSet) {
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                        SuperArrow(
-                            title = "移除 FIDO2 PIN 碼",
-                            summary = "清除目前本機 PIN 設定",
+                        AdaptiveDivider()
+                        AdaptiveArrowRow(
+                            title = stringResource(R.string.setting_pin_clear),
+                            summary = stringResource(R.string.setting_pin_clear_summary),
                             onClick = onClearPin,
                         )
                     }
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    SuperArrow(
-                        title = "匯出加密備份",
-                        summary = "PBKDF2-HMAC-SHA256 + AES-256-GCM 完整金鑰庫備份",
+                    AdaptiveDivider()
+                    AdaptiveArrowRow(
+                        title = stringResource(R.string.setting_export),
+                        summary = stringResource(R.string.setting_export_summary),
                         leftAction = {
                             Icon(
                                 imageVector = Icons.Rounded.SettingsBackupRestore,
                                 contentDescription = null,
-                                tint = colors.onSurfaceVariantActions,
+                                tint = iconTintColor,
                                 modifier = Modifier.padding(end = 16.dp),
                             )
                         },
                         onClick = { showExportDialog = true },
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    SuperArrow(
-                        title = "匯入備份檔",
-                        summary = "從備份檔還原 Passkeys 與 PIN 至本機",
+                    AdaptiveDivider()
+                    AdaptiveArrowRow(
+                        title = stringResource(R.string.setting_import),
+                        summary = stringResource(R.string.setting_import_summary),
                         onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
                     )
                 }
@@ -807,19 +858,16 @@ fun MiuixSettingsTab(
 
             // 5. About
             item {
-                SmallTitle(text = "關於")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(0.dp),
-                ) {
-                    SuperArrow(
-                        title = "關於本應用",
-                        summary = "開發署名（Nya White & AI）、GitHub 與 Telegram",
+                AdaptiveSectionTitle(stringResource(R.string.section_about))
+                AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
+                    AdaptiveArrowRow(
+                        title = stringResource(R.string.setting_about_title),
+                        summary = stringResource(R.string.setting_about_summary),
                         leftAction = {
                             Icon(
                                 imageVector = Icons.Rounded.Info,
                                 contentDescription = null,
-                                tint = colors.primary,
+                                tint = primaryColor,
                                 modifier = Modifier.padding(end = 16.dp),
                             )
                         },
@@ -830,20 +878,17 @@ fun MiuixSettingsTab(
 
             // 6. Danger Zone
             item {
-                SmallTitle(text = "危險操作")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(0.dp),
-                ) {
-                    SuperArrow(
-                        title = "清除所有金鑰並重設",
-                        titleColor = BasicComponentDefaults.titleColor(color = colors.error),
-                        summary = "永久刪除所有本機 Passkeys 與 PIN",
+                AdaptiveSectionTitle(stringResource(R.string.section_danger))
+                AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
+                    AdaptiveArrowRow(
+                        title = stringResource(R.string.setting_reset_title),
+                        summary = stringResource(R.string.setting_reset_summary),
+                        destructive = true,
                         leftAction = {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
                                 contentDescription = null,
-                                tint = colors.error,
+                                tint = errorColor,
                                 modifier = Modifier.padding(end = 16.dp),
                             )
                         },
@@ -857,21 +902,19 @@ fun MiuixSettingsTab(
     var pinInput by remember(showPinDialog) { mutableStateOf("") }
     GlassDialog(
         show = showPinDialog,
-        title = "設定 FIDO2 PIN",
+        title = stringResource(R.string.dialog_pin_title),
         onDismissRequest = { showPinDialog = false },
-        confirmText = "確定",
+        confirmText = stringResource(R.string.action_confirm),
         onConfirm = {
             onSetPin(pinInput)
             showPinDialog = false
         },
     ) {
-        TextField(
+        AdaptiveTextField(
             value = pinInput,
             onValueChange = { pinInput = it },
-            label = "4～63 字元 PIN 碼",
-            useLabelAsPlaceholder = true,
+            label = stringResource(R.string.dialog_pin_label),
             visualTransformation = PasswordVisualTransformation(),
-            singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -879,9 +922,9 @@ fun MiuixSettingsTab(
     var exportPw by remember(showExportDialog) { mutableStateOf("") }
     GlassDialog(
         show = showExportDialog,
-        title = "設定備份檔加密密碼",
+        title = stringResource(R.string.dialog_export_title),
         onDismissRequest = { showExportDialog = false },
-        confirmText = "選擇儲存位置",
+        confirmText = stringResource(R.string.dialog_export_btn),
         confirmEnabled = exportPw.isNotEmpty(),
         onConfirm = {
             pendingExportPassword = exportPw
@@ -890,13 +933,11 @@ fun MiuixSettingsTab(
             exportLauncher.launch("fidokey-backup-$stamp.json")
         },
     ) {
-        TextField(
+        AdaptiveTextField(
             value = exportPw,
             onValueChange = { exportPw = it },
-            label = "加密密碼（請妥善保存）",
-            useLabelAsPlaceholder = true,
+            label = stringResource(R.string.dialog_export_label),
             visualTransformation = PasswordVisualTransformation(),
-            singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -904,12 +945,12 @@ fun MiuixSettingsTab(
     var importPw by remember(showImportDialog) { mutableStateOf("") }
     GlassDialog(
         show = showImportDialog,
-        title = "輸入備份檔解密密碼",
+        title = stringResource(R.string.dialog_import_title),
         onDismissRequest = {
             showImportDialog = false
             pendingImportBytes = null
         },
-        confirmText = "還原",
+        confirmText = stringResource(R.string.dialog_import_btn),
         confirmEnabled = importPw.isNotEmpty(),
         onConfirm = {
             val bytes = pendingImportBytes ?: return@GlassDialog
@@ -919,35 +960,33 @@ fun MiuixSettingsTab(
                 runCatching {
                     withContext(Dispatchers.Default) { onImportBackup(bytes, importPw) }
                 }.onSuccess { count ->
-                    onMessage("已還原 $count 組 Passkey")
+                    onMessage(context.getString(R.string.msg_import_ok, count))
                 }.onFailure {
-                    onMessage("匯入失敗：${it.message}")
+                    onMessage(context.getString(R.string.msg_import_fail, it.message.orEmpty()))
                 }
             }
         },
     ) {
         Text(
-            text = "注意：匯入將會覆蓋目前的本機金鑰庫。",
-            style = MiuixTheme.textStyles.body2,
-            color = colors.onSurfaceVariantSummary,
+            text = stringResource(R.string.dialog_import_warn),
+            fontSize = 14.sp,
+            color = secondaryTextColor,
         )
         Spacer(Modifier.height(10.dp))
-        TextField(
+        AdaptiveTextField(
             value = importPw,
             onValueChange = { importPw = it },
-            label = "解密密碼",
-            useLabelAsPlaceholder = true,
+            label = stringResource(R.string.dialog_import_label),
             visualTransformation = PasswordVisualTransformation(),
-            singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
     }
 
     GlassDialog(
         show = showResetDialog,
-        title = "確定重設金鑰庫？",
+        title = stringResource(R.string.dialog_reset_title),
         onDismissRequest = { showResetDialog = false },
-        confirmText = "確定清除",
+        confirmText = stringResource(R.string.dialog_reset_btn),
         destructive = true,
         onConfirm = {
             onResetVault()
@@ -955,9 +994,9 @@ fun MiuixSettingsTab(
         },
     ) {
         Text(
-            text = "所有已儲存的 Passkey 與 PIN 都會被永久清除，若沒有備份檔將無法復原。",
-            style = MiuixTheme.textStyles.body2,
-            color = colors.onSurfaceVariantSummary,
+            text = stringResource(R.string.dialog_reset_msg),
+            fontSize = 14.sp,
+            color = secondaryTextColor,
         )
     }
 }
