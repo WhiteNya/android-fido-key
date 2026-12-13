@@ -165,7 +165,7 @@
 
     <!-- About Screen -->
     <string name="about_app_title">FIDO2-Hardwareschlüssel</string>
-    <string name="about_version_line">v1.1.1 · Pure Kotlin · MIT Open Source</string>
+    <string name="about_version_line">v1.2.0 · Pure Kotlin · MIT Open Source</string>
     <string name="about_desc">Verwandelt ein Android-Smartphone in einen Dual-Interface-Sicherheitsschlüssel für USB-C (Root ConfigFS) &amp; NFC HCE.</string>
     <string name="about_section_maintainer">Ersteller &amp; Betreuer</string>
     <string name="about_role_maintainer">\@WhiteNya · Gerätetests &amp; Produktdesign</string>

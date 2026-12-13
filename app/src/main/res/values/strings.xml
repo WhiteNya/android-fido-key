@@ -175,7 +175,7 @@
 
     <!-- About Screen -->
     <string name="about_app_title">FIDO2 Hardware Key</string>
-    <string name="about_version_line">v1.1.1 · Pure Kotlin · MIT Open Source</string>
+    <string name="about_version_line">v1.2.0 · Pure Kotlin · MIT Open Source</string>
     <string name="about_desc">Turn an Android phone into a dual-interface USB-C (Root ConfigFS) &amp; NFC HCE FIDO2 / Passkey / U2F security key.</string>
     <string name="about_section_maintainer">Creator &amp; Maintainer</string>
     <string name="about_role_maintainer">\@WhiteNya · Device Testing &amp; Product Design</string>

@@ -165,7 +165,7 @@
 
     <!-- About Screen -->
     <string name="about_app_title">Chave física FIDO2</string>
-    <string name="about_version_line">v1.1.1 · Pure Kotlin · MIT Open Source</string>
+    <string name="about_version_line">v1.2.0 · Pure Kotlin · MIT Open Source</string>
     <string name="about_desc">Transforme um celular Android em uma chave de segurança FIDO2 / Passkey / U2F dual USB-C (Root ConfigFS) e NFC HCE.</string>
     <string name="about_section_maintainer">Criador e Mantenedor</string>
     <string name="about_role_maintainer">\@WhiteNya · Testes em dispositivo e Design</string>

@@ -165,7 +165,7 @@
 
     <!-- About Screen -->
     <string name="about_app_title">Llave física FIDO2</string>
-    <string name="about_version_line">v1.1.1 · Pure Kotlin · MIT Open Source</string>
+    <string name="about_version_line">v1.2.0 · Pure Kotlin · MIT Open Source</string>
     <string name="about_desc">Convierte un teléfono Android en una llave de seguridad FIDO2 / Passkey / U2F dual USB-C (Root ConfigFS) y NFC HCE.</string>
     <string name="about_section_maintainer">Creador y Mantenedor</string>
     <string name="about_role_maintainer">\@WhiteNya · Pruebas en dispositivo y Diseño</string>

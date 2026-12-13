@@ -165,7 +165,7 @@
 
     <!-- About Screen -->
     <string name="about_app_title">FIDO2 하드웨어 키</string>
-    <string name="about_version_line">v1.1.1 · Pure Kotlin · MIT Open Source</string>
+    <string name="about_version_line">v1.2.0 · Pure Kotlin · MIT Open Source</string>
     <string name="about_desc">Android 스마트폰을 USB-C (Root ConfigFS) 및 NFC HCE 듀얼 인터페이스 FIDO2 / Passkey / U2F 보안 키로 변환합니다.</string>
     <string name="about_section_maintainer">제작자 및 관리자</string>
     <string name="about_role_maintainer">\@WhiteNya · 실기기 테스트 및 제품 디자인</string>

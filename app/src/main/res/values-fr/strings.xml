@@ -165,7 +165,7 @@
 
     <!-- About Screen -->
     <string name="about_app_title">Clé matérielle FIDO2</string>
-    <string name="about_version_line">v1.1.1 · Pure Kotlin · MIT Open Source</string>
+    <string name="about_version_line">v1.2.0 · Pure Kotlin · MIT Open Source</string>
     <string name="about_desc">Transformez un téléphone Android en clé de sécurité FIDO2 / Passkey / U2F double interface USB-C (Root ConfigFS) et NFC HCE.</string>
     <string name="about_section_maintainer">Créateur et Mainteneur</string>
     <string name="about_role_maintainer">\@WhiteNya · Tests matériels et Conception</string>

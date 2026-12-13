@@ -168,7 +168,7 @@
 
     <!-- About Screen -->
     <string name="about_app_title">FIDO2 实体安全密钥</string>
-    <string name="about_version_line">v1.1.1 · Pure Kotlin · MIT Open Source</string>
+    <string name="about_version_line">v1.2.0 · Pure Kotlin · MIT Open Source</string>
     <string name="about_desc">将 Android 手机化为支持 USB-C（Root ConfigFS）与 NFC HCE 的双接口 FIDO2 / Passkey / U2F 硬件安全密钥。</string>
     <string name="about_section_maintainer">项目发起与维护者</string>
     <string name="about_role_maintainer">\@WhiteNya · 真机测试与产品设计</string>
