@@ -227,9 +227,9 @@ private fun LiquidGlassTabsBar(
     content: @Composable RowScope.(onTap: (Int) -> Unit, isAccentLayer: Boolean) -> Unit,
 ) {
     val containerColor = if (isDark) {
-        Color(0xFF14161B).copy(alpha = 0.44f)
+        Color(0xFF14161B).copy(alpha = 0.18f)
     } else {
-        Color(0xFFFAFAFC).copy(alpha = 0.48f)
+        Color(0xFFFAFAFC).copy(alpha = 0.24f)
     }
     val tabsBackdrop = rememberLayerBackdrop()
     val pillShape = remember { CircleShape }
@@ -432,7 +432,7 @@ private fun LiquidGlassTabsBar(
                         shape = { pillShape },
                         effects = {
                             vibrancy()
-                            blur(10.dp.toPx())
+                            blur(8.dp.toPx())
                             lens(22.dp.toPx(), 22.dp.toPx(), depthEffect = true)
                         },
                         highlight = { Highlight.Default },
@@ -476,7 +476,7 @@ private fun LiquidGlassTabsBar(
                             effects = {
                                 val progress = dampedDragAnimation.pressProgress
                                 vibrancy()
-                                blur(10.dp.toPx())
+                                blur(8.dp.toPx())
                                 lens(22.dp.toPx() * progress, 22.dp.toPx() * progress)
                             },
                             highlight = {
@@ -538,7 +538,7 @@ private fun LiquidGlassTabsBar(
                         onDrawSurface = {
                             val progress = dampedDragAnimation.pressProgress
                             drawRect(
-                                color = if (!isDark) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.11f),
+                                color = if (!isDark) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.10f),
                                 alpha = 1f - progress,
                             )
                             drawRect(Color.Black.copy(alpha = 0.03f * progress))

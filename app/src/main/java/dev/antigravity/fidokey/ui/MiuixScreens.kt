@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -46,6 +47,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -132,27 +134,52 @@ fun StatusScreen(
         ) {
             // 1. KernelSU-style Hero Banner Card (tap anywhere to toggle USB-C mode)
             item {
-                val (heroBg, heroFg, heroAccent) = when {
-                    isUsbConnected -> Triple(
-                        if (isDark) Color(0xFF173322) else Color(0xFFDCF3E4),
-                        if (isDark) Color(0xFFF0FAF3) else Color(0xFF0E331C),
-                        if (isDark) Color(0xFF30D158) else Color(0xFF1A8C3C),
-                    )
-                    usbState is UsbServiceState.Running || usbState is UsbServiceState.Starting -> Triple(
-                        if (isDark) Color(0xFF132946) else Color(0xFFDCEBFF),
-                        if (isDark) Color(0xFFEAF2FF) else Color(0xFF0D284D),
-                        primaryColor,
-                    )
-                    usbState is UsbServiceState.Error -> Triple(
-                        if (isDark) Color(0xFF3E191B) else Color(0xFFFDE2E2),
-                        if (isDark) Color(0xFFFFECEC) else Color(0xFF5A1114),
-                        errorColor,
-                    )
-                    else -> Triple(
-                        style.cardContainer,
-                        onSurfaceColor,
-                        secondaryTextColor.copy(alpha = 0.55f),
-                    )
+                val (heroBg, heroFg, heroAccent) = if (style.uiStyle == UiStyle.MATERIAL) {
+                    when {
+                        isUsbConnected -> Triple(
+                            MaterialTheme.colorScheme.secondaryContainer,
+                            MaterialTheme.colorScheme.onSecondaryContainer,
+                            MaterialTheme.colorScheme.primary,
+                        )
+                        usbState is UsbServiceState.Running || usbState is UsbServiceState.Starting -> Triple(
+                            MaterialTheme.colorScheme.tertiaryContainer,
+                            MaterialTheme.colorScheme.onTertiaryContainer,
+                            MaterialTheme.colorScheme.tertiary,
+                        )
+                        usbState is UsbServiceState.Error -> Triple(
+                            MaterialTheme.colorScheme.errorContainer,
+                            MaterialTheme.colorScheme.onErrorContainer,
+                            MaterialTheme.colorScheme.error,
+                        )
+                        else -> Triple(
+                            MaterialTheme.colorScheme.surfaceContainer,
+                            MaterialTheme.colorScheme.onSurface,
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        )
+                    }
+                } else {
+                    when {
+                        isUsbConnected -> Triple(
+                            if (isDark) Color(0xFF173322) else Color(0xFFDCF3E4),
+                            if (isDark) Color(0xFFF0FAF3) else Color(0xFF0E331C),
+                            if (isDark) Color(0xFF30D158) else Color(0xFF1A8C3C),
+                        )
+                        usbState is UsbServiceState.Running || usbState is UsbServiceState.Starting -> Triple(
+                            if (isDark) Color(0xFF132946) else Color(0xFFDCEBFF),
+                            if (isDark) Color(0xFFEAF2FF) else Color(0xFF0D284D),
+                            primaryColor,
+                        )
+                        usbState is UsbServiceState.Error -> Triple(
+                            if (isDark) Color(0xFF3E191B) else Color(0xFFFDE2E2),
+                            if (isDark) Color(0xFFFFECEC) else Color(0xFF5A1114),
+                            errorColor,
+                        )
+                        else -> Triple(
+                            style.cardContainer,
+                            onSurfaceColor,
+                            secondaryTextColor.copy(alpha = 0.55f),
+                        )
+                    }
                 }
 
                 val heroTitle = when (usbState) {
@@ -185,10 +212,9 @@ fun StatusScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 132.dp)
+                            .heightIn(min = 104.dp)
                             .clip(RoundedCornerShape(style.cardRadius))
-                            .clickable { onToggleUsb(!isUsbActive) }
-                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                            .clickable { onToggleUsb(!isUsbActive) },
                     ) {
                         Icon(
                             imageVector = when {
@@ -200,22 +226,23 @@ fun StatusScreen(
                             tint = heroAccent,
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .offset(x = 22.dp, y = 22.dp)
-                                .size(116.dp),
+                                .offset(x = 20.dp, y = 20.dp)
+                                .size(104.dp),
                         )
 
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(end = 92.dp),
+                                .padding(horizontal = 18.dp, vertical = 14.dp)
+                                .padding(end = 84.dp),
                         ) {
                             Text(
                                 text = heroTitle,
-                                fontSize = 20.sp,
+                                fontSize = 19.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = heroFg,
                             )
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(4.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -248,7 +275,7 @@ fun StatusScreen(
                                     color = errorColor,
                                 )
                             }
-                            Spacer(Modifier.height(20.dp))
+                            Spacer(Modifier.height(10.dp))
                             Text(
                                 text = stringResource(R.string.hero_protocol_footer),
                                 fontSize = 14.sp,
@@ -425,8 +452,15 @@ fun PasskeysScreen(
 
     AdaptiveScaffold(title = stringResource(R.string.title_passkeys)) { innerPadding, _, scrollModifier ->
         val listBackdrop = rememberLayerBackdrop()
+        val listState = rememberLazyListState()
+        val isScrolled by remember {
+            derivedStateOf {
+                listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8
+            }
+        }
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .layerBackdrop(listBackdrop)
@@ -495,6 +529,7 @@ fun PasskeysScreen(
                 onQueryChange = { query = it },
                 placeholder = stringResource(R.string.search_passkeys_placeholder),
                 backdrop = listBackdrop,
+                elevated = isScrolled,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(

@@ -3,6 +3,7 @@ package dev.antigravity.fidokey.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -31,10 +33,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -51,8 +55,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -79,6 +83,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -244,12 +249,14 @@ fun AdaptiveScaffold(
                         ),
                     )
                 } else {
-                    LargeTopAppBar(
+                    MediumTopAppBar(
                         title = { Text(title, fontWeight = FontWeight.Bold) },
                         navigationIcon = navigationIcon ?: {},
                         actions = actions,
+                        expandedHeight = 104.dp,
+                        collapsedHeight = 56.dp,
                         scrollBehavior = scrollBehavior,
-                        colors = TopAppBarDefaults.largeTopAppBarColors(
+                        colors = TopAppBarDefaults.mediumTopAppBarColors(
                             containerColor = MaterialTheme.colorScheme.background,
                             scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                         ),
@@ -261,7 +268,10 @@ fun AdaptiveScaffold(
             content(
                 innerPadding,
                 scrollBehavior.nestedScrollConnection,
-                Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+                Modifier
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
             )
         }
     }
@@ -650,42 +660,42 @@ fun GlassDropdownRow(
 
     val selectedLabel = items.getOrNull(selectedIndex).orEmpty()
 
-    AdaptiveInfoRow(
-        title = title,
-        summary = summary,
-        leftAction = leftAction,
-        rightActions = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = selectedLabel,
-                    fontSize = 14.sp,
-                    color = actionHintColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                androidx.compose.material3.Icon(
-                    imageVector = Icons.Rounded.UnfoldMore,
-                    contentDescription = null,
-                    tint = actionHintColor,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        },
-        onClick = { expanded = true },
-    )
-
-    // Invisible anchor tracker to capture row's root bounds reliably
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(0.dp)
             .onGloballyPositioned { coords ->
-                anchorBounds = coords.boundsInRoot()
+                if (coords.isAttached) {
+                    anchorBounds = coords.boundsInRoot()
+                }
             },
-    )
+    ) {
+        AdaptiveInfoRow(
+            title = title,
+            summary = summary,
+            leftAction = leftAction,
+            rightActions = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = selectedLabel,
+                        fontSize = 14.sp,
+                        color = actionHintColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    androidx.compose.material3.Icon(
+                        imageVector = Icons.Rounded.UnfoldMore,
+                        contentDescription = null,
+                        tint = actionHintColor,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            },
+            onClick = { expanded = true },
+        )
+    }
 
     GlassOverlayLayer(active = isVisible) {
         BackHandler(enabled = expanded) {
@@ -694,34 +704,35 @@ fun GlassDropdownRow(
 
         val screenWidthPx = with(density) { config.screenWidthDp.dp.toPx() }
         val screenHeightPx = with(density) { config.screenHeightDp.dp.toPx() }
-        val marginPx = with(density) { 16.dp.toPx() }
-        val topSafePx = with(density) { 48.dp.toPx() }
-        val bottomSafePx = with(density) { 112.dp.toPx() }
-        val gapPx = with(density) { 6.dp.toPx() }
+        val marginPx = with(density) { 12.dp.toPx() }
+        val topSafePx = WindowInsets.statusBars.getTop(density) + with(density) { 8.dp.toPx() }
+        val bottomSafePx = WindowInsets.navigationBars.getBottom(density) + with(density) { 88.dp.toPx() }
+        val gapPx = with(density) { 4.dp.toPx() }
 
         val estHeightPx = if (menuSize.height > 0) {
             menuSize.height.toFloat()
         } else {
-            with(density) { (items.size * 50 + 16).dp.toPx() }
+            with(density) { (items.size * 42 + 16).dp.toPx() }
         }
         val estWidthPx = if (menuSize.width > 0) {
             menuSize.width.toFloat()
         } else {
-            with(density) { 230.dp.toPx() }
+            with(density) { 168.dp.toPx() }
         }
 
-        // anchorBounds is at the bottom edge of the row
         val rowBottom = anchorBounds.bottom
-        val rowTop = (rowBottom - with(density) { 64.dp.toPx() }).coerceAtLeast(topSafePx)
+        val rowTop = anchorBounds.top
+        val maxY = (screenHeightPx - bottomSafePx - estHeightPx).coerceAtLeast(topSafePx)
         val opensUp = rowBottom + gapPx + estHeightPx > screenHeightPx - bottomSafePx &&
-            rowTop - gapPx - estHeightPx > topSafePx
+            rowTop - gapPx - estHeightPx >= topSafePx
         val yPx = if (opensUp) {
-            (rowTop - gapPx - estHeightPx).coerceAtLeast(topSafePx)
+            (rowTop - gapPx - estHeightPx).coerceIn(topSafePx, maxY)
         } else {
-            (rowBottom + gapPx).coerceAtMost(screenHeightPx - bottomSafePx - estHeightPx)
+            (rowBottom + gapPx).coerceIn(topSafePx, maxY)
         }
-        val xPx = (anchorBounds.right - estWidthPx - marginPx)
-            .coerceIn(marginPx, (screenWidthPx - estWidthPx - marginPx).coerceAtLeast(marginPx))
+        val maxX = (screenWidthPx - estWidthPx - marginPx).coerceAtLeast(marginPx)
+        val xPx = (anchorBounds.right - estWidthPx - with(density) { 8.dp.toPx() })
+            .coerceIn(marginPx, maxX)
 
         Box(
             modifier = Modifier
@@ -746,7 +757,7 @@ fun GlassDropdownRow(
                     .offset { IntOffset(xPx.roundToInt(), yPx.roundToInt()) }
                     .onSizeChanged { menuSize = it },
             ) {
-                val menuShape = RoundedCornerShape(22.dp)
+                val menuShape = RoundedCornerShape(18.dp)
                 val glassTint = if (style.isDark) {
                     Color(0xFF1C1E24).copy(alpha = 0.64f)
                 } else {
@@ -760,8 +771,8 @@ fun GlassDropdownRow(
                             vibrancy()
                             blur(24.dp.toPx())
                             lens(
-                                refractionHeight = 18.dp.toPx(),
-                                refractionAmount = 16.dp.toPx(),
+                                refractionHeight = 16.dp.toPx(),
+                                refractionAmount = 14.dp.toPx(),
                                 depthEffect = true,
                                 chromaticAberration = true,
                             )
@@ -769,12 +780,12 @@ fun GlassDropdownRow(
                         highlight = { Highlight.Default },
                         shadow = {
                             Shadow(
-                                radius = 28.dp,
-                                color = Color.Black.copy(alpha = if (style.isDark) 0.48f else 0.18f),
+                                radius = 24.dp,
+                                color = Color.Black.copy(alpha = if (style.isDark) 0.45f else 0.16f),
                             )
                         },
                         innerShadow = {
-                            InnerShadow(radius = 6.dp, alpha = 0.25f)
+                            InnerShadow(radius = 6.dp, alpha = 0.22f)
                         },
                         onDrawSurface = { drawRect(glassTint) },
                     )
@@ -786,10 +797,11 @@ fun GlassDropdownRow(
 
                 Column(
                     modifier = Modifier
-                        .widthIn(min = 210.dp, max = 280.dp)
+                        .width(IntrinsicSize.Max)
+                        .widthIn(min = 136.dp, max = 216.dp)
                         .then(surfaceModifier)
                         .pointerInput(Unit) { detectTapGestures { } }
-                        .padding(vertical = 8.dp, horizontal = 6.dp),
+                        .padding(vertical = 6.dp, horizontal = 5.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     items.forEachIndexed { index, label ->
@@ -803,32 +815,34 @@ fun GlassDropdownRow(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 46.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .heightIn(min = 40.dp)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(pillBg)
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onSelectedIndexChange(index)
                                     expanded = false
                                 }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
                                 text = label,
-                                fontSize = 15.sp,
+                                fontSize = 14.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                 color = rowTextColor,
-                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             if (isSelected) {
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(10.dp))
                                 androidx.compose.material3.Icon(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
                                     tint = accentColor,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(16.dp),
                                 )
                             }
                         }
@@ -1017,6 +1031,7 @@ fun GlassSearchBar(
     onQueryChange: (String) -> Unit,
     placeholder: String,
     backdrop: Backdrop? = null,
+    elevated: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val style = LocalFidoStyle.current
@@ -1025,27 +1040,42 @@ fun GlassSearchBar(
     val accent = if (style.uiStyle == UiStyle.MIUIX) MiuixTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
     val pillShape = CircleShape
 
+    val glassProgress by animateFloatAsState(
+        targetValue = if (elevated) 1f else 0f,
+        animationSpec = tween(220),
+        label = "searchGlass",
+    )
+
+    val flatColor = style.cardContainer
     val glassTint = if (style.isDark) {
-        Color(0xFF22242A).copy(alpha = 0.56f)
+        Color(0xFF22242A).copy(alpha = 0.38f)
     } else {
-        Color(0xFFFFFFFF).copy(alpha = 0.68f)
+        Color(0xFFFFFFFF).copy(alpha = 0.48f)
     }
-    val surfaceModifier = if (backdrop != null) {
+    val surfaceColor = lerp(flatColor, glassTint, glassProgress)
+
+    val surfaceModifier = if (backdrop != null && glassProgress > 0.01f) {
         Modifier.drawBackdrop(
             backdrop = backdrop,
             shape = { pillShape },
             effects = {
                 vibrancy()
-                blur(14.dp.toPx())
-                lens(10.dp.toPx(), 10.dp.toPx())
+                blur((14.dp * glassProgress).toPx())
+                lens((10.dp * glassProgress).toPx(), (10.dp * glassProgress).toPx())
             },
-            highlight = { Highlight.Default },
-            onDrawSurface = { drawRect(glassTint) },
+            highlight = { Highlight.Default.copy(alpha = glassProgress) },
+            shadow = {
+                Shadow(
+                    radius = 12.dp,
+                    color = Color.Black.copy(alpha = (if (style.isDark) 0.30f else 0.10f) * glassProgress),
+                )
+            },
+            onDrawSurface = { drawRect(surfaceColor) },
         )
     } else {
         Modifier
             .clip(pillShape)
-            .background(style.cardContainer)
+            .background(flatColor)
     }
 
     Row(
