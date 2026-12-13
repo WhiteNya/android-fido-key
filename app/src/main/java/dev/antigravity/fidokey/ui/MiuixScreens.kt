@@ -36,13 +36,10 @@ import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +54,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.antigravity.fidokey.protocol.AuditEvent
 import dev.antigravity.fidokey.protocol.CredentialRecord
 import dev.antigravity.fidokey.protocol.PinState
@@ -84,7 +83,6 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.extra.SuperArrow
-import top.yukonga.miuix.kmp.extra.SuperDropdown
 import top.yukonga.miuix.kmp.extra.SuperSwitch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -389,105 +387,104 @@ fun MiuixPasskeysTab(
         popupHost = { },
         contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = 12.dp,
-                end = 12.dp,
-                top = innerPadding.calculateTopPadding() + 8.dp,
-                bottom = innerPadding.calculateBottomPadding() + bottomSpace,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            overscrollEffect = null,
-        ) {
-            item {
-                TextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = "搜尋網站網域或帳號…",
-                    useLabelAsPlaceholder = true,
-                    singleLine = true,
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = null,
-                            modifier = Modifier.padding(start = 12.dp, end = 6.dp),
-                            tint = colors.onSurfaceVariantActions,
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            item {
-                SmallTitle(text = "已儲存金鑰 (${filtered.size})")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(0.dp),
-                ) {
-                    if (filtered.isEmpty()) {
-                        BasicComponent(
-                            title = if (credentials.isEmpty()) "尚未儲存任何 Passkey" else "找不到符合的金鑰",
-                            summary = if (credentials.isEmpty()) "在支援網站註冊硬體安全金鑰後會顯示於此" else "請嘗試其他網域或使用者名稱",
-                            leftAction = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Key,
-                                    contentDescription = null,
-                                    tint = colors.onSurfaceVariantActions,
-                                    modifier = Modifier.padding(end = 16.dp),
-                                )
-                            },
-                        )
-                    } else {
-                        filtered.forEachIndexed { index, cred ->
-                            val account = cred.userName ?: cred.userDisplayName ?: "無使用者名稱"
-                            val typeTag = if (cred.discoverable) "Passkey (Resident)" else "Non-resident / U2F"
+        val listBackdrop = rememberLayerBackdrop()
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .layerBackdrop(listBackdrop)
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = innerPadding.calculateTopPadding() + 68.dp,
+                    bottom = innerPadding.calculateBottomPadding() + bottomSpace,
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                overscrollEffect = null,
+            ) {
+                item {
+                    SmallTitle(text = "已儲存金鑰 (${filtered.size})")
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = PaddingValues(0.dp),
+                    ) {
+                        if (filtered.isEmpty()) {
                             BasicComponent(
-                                title = cred.rpId,
-                                summary = "$account\n$typeTag · 簽章 ${cred.signCount} 次 · ${fmt.format(Date(cred.createdAtEpochMs))}",
-                                rightActions = {
-                                    IconButton(onClick = { pendingDelete = cred }) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.DeleteOutline,
-                                            contentDescription = "刪除",
-                                            tint = colors.error,
-                                        )
-                                    }
+                                title = if (credentials.isEmpty()) "尚未儲存任何 Passkey" else "找不到符合的金鑰",
+                                summary = if (credentials.isEmpty()) "在支援網站註冊硬體安全金鑰後會顯示於此" else "請嘗試其他網域或使用者名稱",
+                                leftAction = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Key,
+                                        contentDescription = null,
+                                        tint = colors.onSurfaceVariantActions,
+                                        modifier = Modifier.padding(end = 16.dp),
+                                    )
                                 },
                             )
-                            if (index < filtered.lastIndex) {
-                                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        } else {
+                            filtered.forEachIndexed { index, cred ->
+                                val account = cred.userName ?: cred.userDisplayName ?: "無使用者名稱"
+                                val typeTag = if (cred.discoverable) "Passkey (Resident)" else "Non-resident / U2F"
+                                BasicComponent(
+                                    title = cred.rpId,
+                                    summary = "$account\n$typeTag · 簽章 ${cred.signCount} 次 · ${fmt.format(Date(cred.createdAtEpochMs))}",
+                                    rightActions = {
+                                        IconButton(onClick = { pendingDelete = cred }) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.DeleteOutline,
+                                                contentDescription = "刪除",
+                                                tint = colors.error,
+                                            )
+                                        }
+                                    },
+                                )
+                                if (index < filtered.lastIndex) {
+                                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                                }
                             }
                         }
                     }
                 }
             }
+
+            GlassSearchBar(
+                query = query,
+                onQueryChange = { query = it },
+                placeholder = "搜尋網站網域或帳號…",
+                backdrop = listBackdrop,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = innerPadding.calculateTopPadding() + 8.dp,
+                    ),
+            )
         }
     }
 
-    pendingDelete?.let { target ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { androidx.compose.material3.Text("刪除 Passkey？") },
-            text = { androidx.compose.material3.Text("確定要刪除 ${target.rpId} (${target.userName ?: ""}) 嗎？刪除後將無法用此手機登入該帳號。") },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    onDelete(target)
-                    pendingDelete = null
-                }) {
-                    androidx.compose.material3.Text("刪除", color = colors.error)
-                }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { pendingDelete = null }) {
-                    androidx.compose.material3.Text("取消")
-                }
-            },
-        )
+    GlassDialog(
+        show = pendingDelete != null,
+        title = "刪除 Passkey？",
+        onDismissRequest = { pendingDelete = null },
+        confirmText = "刪除",
+        destructive = true,
+        onConfirm = {
+            pendingDelete?.let(onDelete)
+            pendingDelete = null
+        },
+    ) {
+        val target = pendingDelete
+        if (target != null) {
+            Text(
+                text = "確定要刪除 ${target.rpId} (${target.userName ?: ""}) 嗎？刪除後將無法用此手機登入該帳號。",
+                style = MiuixTheme.textStyles.body2,
+                color = colors.onSurfaceVariantSummary,
+            )
+        }
     }
 }
 
@@ -628,7 +625,7 @@ fun MiuixSettingsTab(
                 ) {
                     val soundItems = remember { SoundPreset.entries.map { it.label } }
                     val selectedSoundIdx = SoundPreset.entries.indexOf(feedbackConfig.soundPreset).coerceAtLeast(0)
-                    SuperDropdown(
+                    GlassDropdownRow(
                         items = soundItems,
                         selectedIndex = selectedSoundIdx,
                         title = "提示音預設",
@@ -680,7 +677,7 @@ fun MiuixSettingsTab(
 
                     val hapticItems = remember { HapticStrength.entries.map { it.label } }
                     val selectedHapticIdx = HapticStrength.entries.indexOf(feedbackConfig.hapticStrength).coerceAtLeast(0)
-                    SuperDropdown(
+                    GlassDropdownRow(
                         items = hapticItems,
                         selectedIndex = selectedHapticIdx,
                         title = "線性馬達震動強度",
@@ -716,7 +713,7 @@ fun MiuixSettingsTab(
                 ) {
                     val styleItems = remember { UiStyle.entries.map { it.label } }
                     val selectedStyleIdx = UiStyle.entries.indexOf(appearance.uiStyle).coerceAtLeast(0)
-                    SuperDropdown(
+                    GlassDropdownRow(
                         items = styleItems,
                         selectedIndex = selectedStyleIdx,
                         title = "介面風格",
@@ -857,137 +854,110 @@ fun MiuixSettingsTab(
         }
     }
 
-    if (showPinDialog) {
-        var pinInput by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showPinDialog = false },
-            title = { androidx.compose.material3.Text("設定 FIDO2 PIN") },
-            text = {
-                OutlinedTextField(
-                    value = pinInput,
-                    onValueChange = { pinInput = it },
-                    label = { androidx.compose.material3.Text("4～63 字元 PIN 碼") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                )
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    onSetPin(pinInput)
-                    showPinDialog = false
-                }) { androidx.compose.material3.Text("確定") }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { showPinDialog = false }) {
-                    androidx.compose.material3.Text("取消")
-                }
-            },
+    var pinInput by remember(showPinDialog) { mutableStateOf("") }
+    GlassDialog(
+        show = showPinDialog,
+        title = "設定 FIDO2 PIN",
+        onDismissRequest = { showPinDialog = false },
+        confirmText = "確定",
+        onConfirm = {
+            onSetPin(pinInput)
+            showPinDialog = false
+        },
+    ) {
+        TextField(
+            value = pinInput,
+            onValueChange = { pinInput = it },
+            label = "4～63 字元 PIN 碼",
+            useLabelAsPlaceholder = true,
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 
-    if (showExportDialog) {
-        var pw by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showExportDialog = false },
-            title = { androidx.compose.material3.Text("設定備份檔加密密碼") },
-            text = {
-                OutlinedTextField(
-                    value = pw,
-                    onValueChange = { pw = it },
-                    label = { androidx.compose.material3.Text("加密密碼（請妥善保存）") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                )
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(
-                    enabled = pw.isNotEmpty(),
-                    onClick = {
-                        pendingExportPassword = pw
-                        showExportDialog = false
-                        val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
-                        exportLauncher.launch("fidokey-backup-$stamp.json")
-                    },
-                ) { androidx.compose.material3.Text("選擇儲存位置") }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { showExportDialog = false }) {
-                    androidx.compose.material3.Text("取消")
-                }
-            },
+    var exportPw by remember(showExportDialog) { mutableStateOf("") }
+    GlassDialog(
+        show = showExportDialog,
+        title = "設定備份檔加密密碼",
+        onDismissRequest = { showExportDialog = false },
+        confirmText = "選擇儲存位置",
+        confirmEnabled = exportPw.isNotEmpty(),
+        onConfirm = {
+            pendingExportPassword = exportPw
+            showExportDialog = false
+            val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+            exportLauncher.launch("fidokey-backup-$stamp.json")
+        },
+    ) {
+        TextField(
+            value = exportPw,
+            onValueChange = { exportPw = it },
+            label = "加密密碼（請妥善保存）",
+            useLabelAsPlaceholder = true,
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 
-    if (showImportDialog) {
-        var pw by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = {
-                showImportDialog = false
-                pendingImportBytes = null
-            },
-            title = { androidx.compose.material3.Text("輸入備份檔解密密碼") },
-            text = {
-                Column {
-                    androidx.compose.material3.Text(
-                        "注意：匯入將會覆蓋目前的本機金鑰庫。",
-                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = pw,
-                        onValueChange = { pw = it },
-                        label = { androidx.compose.material3.Text("解密密碼") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true,
-                    )
+    var importPw by remember(showImportDialog) { mutableStateOf("") }
+    GlassDialog(
+        show = showImportDialog,
+        title = "輸入備份檔解密密碼",
+        onDismissRequest = {
+            showImportDialog = false
+            pendingImportBytes = null
+        },
+        confirmText = "還原",
+        confirmEnabled = importPw.isNotEmpty(),
+        onConfirm = {
+            val bytes = pendingImportBytes ?: return@GlassDialog
+            showImportDialog = false
+            pendingImportBytes = null
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.Default) { onImportBackup(bytes, importPw) }
+                }.onSuccess { count ->
+                    onMessage("已還原 $count 組 Passkey")
+                }.onFailure {
+                    onMessage("匯入失敗：${it.message}")
                 }
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(
-                    enabled = pw.isNotEmpty(),
-                    onClick = {
-                        val bytes = pendingImportBytes ?: return@TextButton
-                        showImportDialog = false
-                        pendingImportBytes = null
-                        scope.launch {
-                            runCatching {
-                                withContext(Dispatchers.Default) { onImportBackup(bytes, pw) }
-                            }.onSuccess { count ->
-                                onMessage("已還原 $count 組 Passkey")
-                            }.onFailure {
-                                onMessage("匯入失敗：${it.message}")
-                            }
-                        }
-                    },
-                ) { androidx.compose.material3.Text("還原") }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    showImportDialog = false
-                    pendingImportBytes = null
-                }) { androidx.compose.material3.Text("取消") }
-            },
+            }
+        },
+    ) {
+        Text(
+            text = "注意：匯入將會覆蓋目前的本機金鑰庫。",
+            style = MiuixTheme.textStyles.body2,
+            color = colors.onSurfaceVariantSummary,
+        )
+        Spacer(Modifier.height(10.dp))
+        TextField(
+            value = importPw,
+            onValueChange = { importPw = it },
+            label = "解密密碼",
+            useLabelAsPlaceholder = true,
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 
-    if (showResetDialog) {
-        AlertDialog(
-            onDismissRequest = { showResetDialog = false },
-            title = { androidx.compose.material3.Text("確定重設金鑰庫？") },
-            text = { androidx.compose.material3.Text("所有已儲存的 Passkey 與 PIN 都會被永久清除，若沒有備份檔將無法復原。") },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    onResetVault()
-                    showResetDialog = false
-                }) {
-                    androidx.compose.material3.Text("確定清除", color = colors.error)
-                }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { showResetDialog = false }) {
-                    androidx.compose.material3.Text("取消")
-                }
-            },
+    GlassDialog(
+        show = showResetDialog,
+        title = "確定重設金鑰庫？",
+        onDismissRequest = { showResetDialog = false },
+        confirmText = "確定清除",
+        destructive = true,
+        onConfirm = {
+            onResetVault()
+            showResetDialog = false
+        },
+    ) {
+        Text(
+            text = "所有已儲存的 Passkey 與 PIN 都會被永久清除，若沒有備份檔將無法復原。",
+            style = MiuixTheme.textStyles.body2,
+            color = colors.onSurfaceVariantSummary,
         )
     }
 }

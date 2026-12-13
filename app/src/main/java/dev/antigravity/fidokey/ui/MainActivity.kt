@@ -18,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -80,6 +81,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -449,95 +451,110 @@ private fun FidoKeyApp(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        val bgScale = if (showAboutScreen) lerp(0.95f, 1f, aboutBackProgress.value) else 1f
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = bgScale
-                    scaleY = bgScale
-                },
-        ) {
-            if (appearance.liquidGlassNav) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    mainContent(
-                        Modifier
-                            .fillMaxSize()
-                            .layerBackdrop(backdrop),
-                    )
-                    FidoBottomNavigation(
-                        tabs = navTabs,
-                        selectedIndex = pagerState.currentPage,
-                        onSelect = { target ->
-                            scope.launch { pagerState.animateScrollToPage(target) }
+    GlassOverlayHost {
+        CompositionLocalProvider(LocalPageBackdrop provides backdrop) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                val bgScale = if (showAboutScreen) lerp(0.95f, 1f, aboutBackProgress.value) else 1f
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = bgScale
+                            scaleY = bgScale
                         },
-                        liquidGlass = true,
-                        uiStyle = appearance.uiStyle,
-                        backdrop = backdrop,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
-                }
-            } else {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    mainContent(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                    )
-                    FidoBottomNavigation(
-                        tabs = navTabs,
-                        selectedIndex = pagerState.currentPage,
-                        onSelect = { target ->
-                            scope.launch { pagerState.animateScrollToPage(target) }
-                        },
-                        liquidGlass = false,
-                        uiStyle = appearance.uiStyle,
-                        backdrop = backdrop,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = if (appearance.liquidGlassNav) 92.dp else 80.dp),
-            )
-        }
-
-        if (showAboutScreen) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.35f * (1f - aboutBackProgress.value))),
-            )
-        }
-
-        AnimatedVisibility(
-            visible = showAboutScreen,
-            enter = slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
-            exit = slideOutHorizontally(tween(240, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(180)),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val p = aboutBackProgress.value
-                        if (p > 0f) {
-                            val s = lerp(1f, 0.88f, p)
-                            scaleX = s
-                            scaleY = s
-                            val dir = if (aboutBackEdge == BackEventCompat.EDGE_LEFT) 1f else -1f
-                            translationX = dir * p * 56.dp.toPx()
-                            shape = RoundedCornerShape((p * 28f).dp)
-                            clip = true
+                ) {
+                    if (appearance.liquidGlassNav) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            mainContent(
+                                Modifier
+                                    .fillMaxSize()
+                                    .layerBackdrop(backdrop),
+                            )
+                            FidoBottomNavigation(
+                                tabs = navTabs,
+                                selectedIndex = pagerState.currentPage,
+                                onSelect = { target ->
+                                    scope.launch {
+                                        pagerState.animateScrollToPage(
+                                            target,
+                                            animationSpec = spring(dampingRatio = 0.92f, stiffness = 420f),
+                                        )
+                                    }
+                                },
+                                liquidGlass = true,
+                                uiStyle = appearance.uiStyle,
+                                backdrop = backdrop,
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                            )
                         }
-                    },
-            ) {
-                AboutScreen(onBack = { showAboutScreen = false })
+                    } else {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            mainContent(
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .layerBackdrop(backdrop),
+                            )
+                            FidoBottomNavigation(
+                                tabs = navTabs,
+                                selectedIndex = pagerState.currentPage,
+                                onSelect = { target ->
+                                    scope.launch {
+                                        pagerState.animateScrollToPage(
+                                            target,
+                                            animationSpec = spring(dampingRatio = 0.92f, stiffness = 420f),
+                                        )
+                                    }
+                                },
+                                liquidGlass = false,
+                                uiStyle = appearance.uiStyle,
+                                backdrop = backdrop,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+
+                    SnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(bottom = if (appearance.liquidGlassNav) 92.dp else 80.dp),
+                    )
+                }
+
+                if (showAboutScreen) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.35f * (1f - aboutBackProgress.value))),
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = showAboutScreen,
+                    enter = slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
+                    exit = slideOutHorizontally(tween(240, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(180)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val p = aboutBackProgress.value
+                                if (p > 0f) {
+                                    val s = lerp(1f, 0.88f, p)
+                                    scaleX = s
+                                    scaleY = s
+                                    val dir = if (aboutBackEdge == BackEventCompat.EDGE_LEFT) 1f else -1f
+                                    translationX = dir * p * 56.dp.toPx()
+                                    shape = RoundedCornerShape((p * 28f).dp)
+                                    clip = true
+                                }
+                            },
+                    ) {
+                        AboutScreen(onBack = { showAboutScreen = false })
+                    }
+                }
             }
         }
     }
