@@ -234,57 +234,87 @@ private fun FidoKeyApp(
         }
     }
 
-    val navTabs = listOf(
-        NavTabItem(stringResource(R.string.tab_status), Icons.Rounded.Security),
-        NavTabItem(stringResource(R.string.tab_passkeys, credentials.size), Icons.Rounded.Key),
-        NavTabItem(stringResource(R.string.tab_settings), Icons.Rounded.Settings),
-    )
+    val tabStatusLabel = stringResource(R.string.tab_status)
+    val tabPasskeysLabel = stringResource(R.string.tab_passkeys, credentials.size)
+    val tabSettingsLabel = stringResource(R.string.tab_settings)
+    val navTabs = remember(tabStatusLabel, tabPasskeysLabel, tabSettingsLabel) {
+        listOf(
+            NavTabItem(tabStatusLabel, Icons.Rounded.Security),
+            NavTabItem(tabPasskeysLabel, Icons.Rounded.Key),
+            NavTabItem(tabSettingsLabel, Icons.Rounded.Settings),
+        )
+    }
 
     val bottomPadding = if (appearance.liquidGlassNav) 104.dp else 16.dp
-    val handleToggleUsb: (Boolean) -> Unit = { enable ->
-        if (enable) UsbFidoService.start(context) else UsbFidoService.stop(context)
+    val handleToggleUsb = remember<(Boolean) -> Unit>(context) {
+        { enable ->
+            if (enable) UsbFidoService.start(context) else UsbFidoService.stop(context)
+        }
     }
-    val handleRefreshDiagnostics: () -> Unit = {
-        scope.launch {
-            diagnostics = withContext(Dispatchers.IO) {
-                UsbGadgetController(context).checkRootAndHidSupport()
+    val handleRefreshDiagnostics = remember<() -> Unit>(context, scope) {
+        {
+            scope.launch {
+                diagnostics = withContext(Dispatchers.IO) {
+                    UsbGadgetController(context).checkRootAndHidSupport()
+                }
             }
         }
     }
-    val handleDeleteCredential: (CredentialRecord) -> Unit = { record ->
-        app.store.deleteCredential(record.credentialId)
-        scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_deleted_key, record.rpId)) }
-    }
-    val handleSetPin: (String) -> Unit = { newPin ->
-        runCatching {
-            app.pinHandler.setLocalPin(newPin)
-        }.onSuccess {
-            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_pin_updated)) }
-        }.onFailure {
-            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_pin_invalid)) }
+    val handleDeleteCredential = remember<(CredentialRecord) -> Unit>(app, context, scope) {
+        { record ->
+            app.store.deleteCredential(record.credentialId)
+            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_deleted_key, record.rpId)) }
         }
     }
-    val handleClearPin: () -> Unit = {
-        app.pinHandler.clearLocalPin()
-        scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_pin_cleared)) }
+    val handleSetPin = remember<(String) -> Unit>(app, context, scope) {
+        { newPin ->
+            runCatching {
+                app.pinHandler.setLocalPin(newPin)
+            }.onSuccess {
+                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_pin_updated)) }
+            }.onFailure {
+                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_pin_invalid)) }
+            }
+        }
     }
-    val handleExportBackup: suspend (String) -> ByteArray = { password ->
-        BackupManager.exportBackup(app.store.exportSnapshot(), password.toCharArray())
+    val handleClearPin = remember<() -> Unit>(app, context, scope) {
+        {
+            app.pinHandler.clearLocalPin()
+            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_pin_cleared)) }
+        }
     }
-    val handleImportBackup: suspend (ByteArray, String) -> Int = { bytes, password ->
-        val snapshot = BackupManager.importBackup(bytes, password.toCharArray())
-        app.store.importSnapshot(snapshot)
-        app.pinHandler.resetSession()
-        snapshot.credentials.size
+    val handleExportBackup = remember<suspend (String) -> ByteArray>(app) {
+        { password ->
+            BackupManager.exportBackup(app.store.exportSnapshot(), password.toCharArray())
+        }
     }
-    val handleResetVault: () -> Unit = {
-        app.store.resetAll()
-        app.pinHandler.resetSession()
-        scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_vault_reset)) }
+    val handleImportBackup = remember<suspend (ByteArray, String) -> Int>(app) {
+        { bytes, password ->
+            val snapshot = BackupManager.importBackup(bytes, password.toCharArray())
+            app.store.importSnapshot(snapshot)
+            app.pinHandler.resetSession()
+            snapshot.credentials.size
+        }
     }
-    val handleMessage: (String) -> Unit = { msg ->
-        scope.launch { snackbarHostState.showSnackbar(msg) }
+    val handleResetVault = remember<() -> Unit>(app, context, scope) {
+        {
+            app.store.resetAll()
+            app.pinHandler.resetSession()
+            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_vault_reset)) }
+        }
     }
+    val handleMessage = remember<(String) -> Unit>(scope) {
+        { msg ->
+            scope.launch { snackbarHostState.showSnackbar(msg) }
+        }
+    }
+    val handleToggleNfcAuto = remember<(Boolean) -> Unit>(app) { { app.approvalCoordinator.setNfcAutoApprove(it) } }
+    val handleToggleUsbAuto = remember<(Boolean) -> Unit>(app) { { app.approvalCoordinator.setUsbAutoApprove(it) } }
+    val handleToggleNotify = remember<(Boolean) -> Unit>(app) { { app.verificationNotifier.setEnabled(it) } }
+    val handleUpdateFeedback = remember<((FeedbackConfig) -> FeedbackConfig) -> Unit>(app) { { app.feedbackSettings.update(it) } }
+    val handleTestFeedback = remember<(FeedbackConfig) -> Unit>(context) { { FeedbackPlayer.play(context, it) } }
+    val handleUpdateAppearance = remember<((AppearanceConfig) -> AppearanceConfig) -> Unit>(app) { { app.appearanceSettings.update(it) } }
+    val handleOpenAbout = remember<() -> Unit> { { showAboutScreen = true } }
 
     val mainContent: @Composable (Modifier) -> Unit = { pagerModifier ->
         HorizontalPager(
@@ -327,13 +357,13 @@ private fun FidoKeyApp(
                     notifyOnVerify = notifyOnVerify,
                     feedbackConfig = feedbackConfig,
                     appearance = appearance,
-                    onToggleNfcAutoApprove = { app.approvalCoordinator.setNfcAutoApprove(it) },
-                    onToggleUsbAutoApprove = { app.approvalCoordinator.setUsbAutoApprove(it) },
-                    onToggleNotifyOnVerify = { app.verificationNotifier.setEnabled(it) },
-                    onUpdateFeedback = { app.feedbackSettings.update(it) },
-                    onTestFeedback = { FeedbackPlayer.play(context, it) },
-                    onUpdateAppearance = { app.appearanceSettings.update(it) },
-                    onOpenAbout = { showAboutScreen = true },
+                    onToggleNfcAutoApprove = handleToggleNfcAuto,
+                    onToggleUsbAutoApprove = handleToggleUsbAuto,
+                    onToggleNotifyOnVerify = handleToggleNotify,
+                    onUpdateFeedback = handleUpdateFeedback,
+                    onTestFeedback = handleTestFeedback,
+                    onUpdateAppearance = handleUpdateAppearance,
+                    onOpenAbout = handleOpenAbout,
                     onSetPin = handleSetPin,
                     onClearPin = handleClearPin,
                     onExportBackup = handleExportBackup,

@@ -258,7 +258,7 @@ fun AdaptiveScaffold(
                         expandedHeight = 104.dp,
                         collapsedHeight = 56.dp,
                         scrollBehavior = scrollBehavior,
-                        colors = TopAppBarDefaults.mediumTopAppBarColors(
+                        colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = MaterialTheme.colorScheme.background,
                             scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                         ),
@@ -619,6 +619,8 @@ fun AdaptiveTextField(
     }
 }
 
+private class AnchorBoundsRef(var rect: Rect = Rect.Zero)
+
 @Composable
 fun GlassDropdownRow(
     items: List<String>,
@@ -657,7 +659,8 @@ fun GlassDropdownRow(
     }
     val isVisible = expanded || transitionState.currentState || transitionState.targetState
 
-    var anchorBounds by remember { mutableStateOf(Rect.Zero) }
+    val anchorRef = remember { AnchorBoundsRef() }
+    var popupAnchor by remember { mutableStateOf(Rect.Zero) }
     var menuSize by remember { mutableStateOf(IntSize.Zero) }
 
     val selectedLabel = items.getOrNull(selectedIndex).orEmpty()
@@ -667,7 +670,7 @@ fun GlassDropdownRow(
             .fillMaxWidth()
             .onGloballyPositioned { coords ->
                 if (coords.isAttached) {
-                    anchorBounds = coords.boundsInRoot()
+                    anchorRef.rect = coords.boundsInRoot()
                 }
             },
     ) {
@@ -695,7 +698,10 @@ fun GlassDropdownRow(
                     )
                 }
             },
-            onClick = { expanded = true },
+            onClick = {
+                popupAnchor = anchorRef.rect
+                expanded = true
+            },
         )
     }
 
@@ -722,8 +728,8 @@ fun GlassDropdownRow(
             with(density) { 168.dp.toPx() }
         }
 
-        val rowBottom = anchorBounds.bottom
-        val rowTop = anchorBounds.top
+        val rowBottom = popupAnchor.bottom
+        val rowTop = popupAnchor.top
         val maxY = (screenHeightPx - bottomSafePx - estHeightPx).coerceAtLeast(topSafePx)
         val opensUp = rowBottom + gapPx + estHeightPx > screenHeightPx - bottomSafePx &&
             rowTop - gapPx - estHeightPx >= topSafePx
@@ -733,7 +739,7 @@ fun GlassDropdownRow(
             (rowBottom + gapPx).coerceIn(topSafePx, maxY)
         }
         val maxX = (screenWidthPx - estWidthPx - marginPx).coerceAtLeast(marginPx)
-        val xPx = (anchorBounds.right - estWidthPx - with(density) { 8.dp.toPx() })
+        val xPx = (popupAnchor.right - estWidthPx - with(density) { 8.dp.toPx() })
             .coerceIn(marginPx, maxX)
 
         Box(
@@ -1064,7 +1070,7 @@ fun GlassSearchBar(
             shape = { pillShape },
             effects = {
                 vibrancy()
-                blur((14.dp * glassProgress).toPx())
+                blur((10.dp * glassProgress).toPx())
                 lens((10.dp * glassProgress).toPx(), (10.dp * glassProgress).toPx())
             },
             highlight = { Highlight.Default.copy(alpha = glassProgress) },

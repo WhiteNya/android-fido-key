@@ -133,7 +133,7 @@ fun StatusScreen(
             overscrollEffect = null,
         ) {
             // 1. KernelSU-style Hero Banner Card (tap anywhere to toggle USB-C mode)
-            item {
+            item(key = "hero") {
                 val (heroBg, heroFg, heroAccent) = if (style.uiStyle == UiStyle.MATERIAL) {
                     when {
                         isUsbConnected -> Triple(
@@ -288,7 +288,7 @@ fun StatusScreen(
             }
 
             // 2. KernelSU-style 4-row Hardware & Transport Info Card
-            item {
+            item(key = "hardware") {
                 AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
                     val nfcSummary = when {
                         nfcAdapter == null -> stringResource(R.string.info_nfc_missing)
@@ -375,7 +375,7 @@ fun StatusScreen(
             }
 
             // 3. Recent Activity Card
-            item {
+            item(key = "activity") {
                 AdaptiveSectionTitle(stringResource(R.string.section_recent_activity))
                 AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
                     if (auditEvents.isEmpty()) {
@@ -474,7 +474,7 @@ fun PasskeysScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 overscrollEffect = null,
             ) {
-                item {
+                item(key = "keys_card") {
                     AdaptiveSectionTitle(stringResource(R.string.section_saved_keys, filtered.size))
                     AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
                         if (filtered.isEmpty()) {
@@ -655,7 +655,7 @@ fun SettingsScreen(
             overscrollEffect = null,
         ) {
             // 1. Verification & Notifications
-            item {
+            item(key = "verification") {
                 AdaptiveSectionTitle(stringResource(R.string.section_verification))
                 AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
                     AdaptiveSwitchRow(
@@ -690,7 +690,7 @@ fun SettingsScreen(
             }
 
             // 2. Sound & Haptics
-            item {
+            item(key = "feedback") {
                 AdaptiveSectionTitle(stringResource(R.string.section_feedback))
                 AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
                     val soundItems = SoundPreset.entries.map { stringResource(it.labelRes) }
@@ -775,7 +775,7 @@ fun SettingsScreen(
             }
 
             // 3. Appearance & Language (Style changes ONLY, layout remains identical)
-            item {
+            item(key = "appearance") {
                 AdaptiveSectionTitle(stringResource(R.string.section_appearance))
                 AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
                     val styleItems = UiStyle.entries.map { stringResource(it.labelRes) }
@@ -840,7 +840,7 @@ fun SettingsScreen(
             }
 
             // 4. Security PIN & Backup
-            item {
+            item(key = "pin_backup") {
                 AdaptiveSectionTitle(stringResource(R.string.section_pin_backup))
                 AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
                     AdaptiveArrowRow(
@@ -892,7 +892,7 @@ fun SettingsScreen(
             }
 
             // 5. About
-            item {
+            item(key = "about") {
                 AdaptiveSectionTitle(stringResource(R.string.section_about))
                 AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
                     AdaptiveArrowRow(
@@ -912,7 +912,7 @@ fun SettingsScreen(
             }
 
             // 6. Danger Zone
-            item {
+            item(key = "danger") {
                 AdaptiveSectionTitle(stringResource(R.string.section_danger))
                 AdaptiveCard(modifier = Modifier.fillMaxWidth()) {
                     AdaptiveArrowRow(

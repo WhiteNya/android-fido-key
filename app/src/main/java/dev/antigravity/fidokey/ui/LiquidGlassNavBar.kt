@@ -475,9 +475,11 @@ private fun LiquidGlassTabsBar(
                             shape = { pillShape },
                             effects = {
                                 val progress = dampedDragAnimation.pressProgress
-                                vibrancy()
-                                blur(8.dp.toPx())
-                                lens(22.dp.toPx() * progress, 22.dp.toPx() * progress)
+                                if (progress > 0.01f) {
+                                    vibrancy()
+                                    blur(8.dp.toPx())
+                                    lens(22.dp.toPx() * progress, 22.dp.toPx() * progress)
+                                }
                             },
                             highlight = {
                                 Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress)
@@ -508,12 +510,14 @@ private fun LiquidGlassTabsBar(
                         shape = { pillShape },
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
-                            lens(
-                                refractionHeight = 12.dp.toPx() * progress,
-                                refractionAmount = 16.dp.toPx() * progress,
-                                depthEffect = true,
-                                chromaticAberration = true,
-                            )
+                            if (progress > 0.01f) {
+                                lens(
+                                    refractionHeight = 12.dp.toPx() * progress,
+                                    refractionAmount = 16.dp.toPx() * progress,
+                                    depthEffect = true,
+                                    chromaticAberration = true,
+                                )
+                            }
                         },
                         highlight = {
                             val progress = dampedDragAnimation.pressProgress

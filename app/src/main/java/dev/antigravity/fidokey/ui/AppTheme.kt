@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -138,12 +140,19 @@ fun ProvideAppLanguage(
             setLocale(targetLocale)
         }
     }
+    val activityResultOwner = LocalActivityResultRegistryOwner.current
+    val backDispatcherOwner = LocalOnBackPressedDispatcherOwner.current
     val localizedContext = remember(baseContext, localizedConfig) {
         baseContext.createConfigurationContext(localizedConfig)
     }
+    val provided = buildList {
+        add(LocalContext provides localizedContext)
+        add(LocalConfiguration provides localizedConfig)
+        if (activityResultOwner != null) add(LocalActivityResultRegistryOwner provides activityResultOwner)
+        if (backDispatcherOwner != null) add(LocalOnBackPressedDispatcherOwner provides backDispatcherOwner)
+    }
     CompositionLocalProvider(
-        LocalContext provides localizedContext,
-        LocalConfiguration provides localizedConfig,
+        *provided.toTypedArray(),
         content = content,
     )
 }
@@ -182,52 +191,56 @@ fun FidoTheme(
         val controller = remember { ThemeController(ColorSchemeMode.System) }
         MiuixTheme(controller = controller) {
             val mColors = MiuixTheme.colorScheme
-            val syncedMaterial = if (darkTheme) {
-                darkColorScheme(
-                    primary = mColors.primary,
-                    onPrimary = mColors.onPrimary,
-                    primaryContainer = mColors.primaryContainer,
-                    onPrimaryContainer = mColors.onPrimaryContainer,
-                    secondary = mColors.secondary,
-                    onSecondary = mColors.onSecondary,
-                    background = mColors.surface,
-                    onBackground = mColors.onBackground,
-                    surface = mColors.surface,
-                    onSurface = mColors.onSurface,
-                    surfaceVariant = mColors.surfaceContainer,
-                    onSurfaceVariant = mColors.onSurfaceVariantSummary,
-                    outline = mColors.outline,
-                    error = mColors.error,
-                    onError = mColors.onError,
-                )
-            } else {
-                lightColorScheme(
-                    primary = mColors.primary,
-                    onPrimary = mColors.onPrimary,
-                    primaryContainer = mColors.primaryContainer,
-                    onPrimaryContainer = mColors.onPrimaryContainer,
-                    secondary = mColors.secondary,
-                    onSecondary = mColors.onSecondary,
-                    background = mColors.surface,
-                    onBackground = mColors.onBackground,
-                    surface = mColors.surface,
-                    onSurface = mColors.onSurface,
-                    surfaceVariant = mColors.surfaceContainer,
-                    onSurfaceVariant = mColors.onSurfaceVariantSummary,
-                    outline = mColors.outline,
-                    error = mColors.error,
-                    onError = mColors.onError,
+            val syncedMaterial = remember(darkTheme, mColors) {
+                if (darkTheme) {
+                    darkColorScheme(
+                        primary = mColors.primary,
+                        onPrimary = mColors.onPrimary,
+                        primaryContainer = mColors.primaryContainer,
+                        onPrimaryContainer = mColors.onPrimaryContainer,
+                        secondary = mColors.secondary,
+                        onSecondary = mColors.onSecondary,
+                        background = mColors.surface,
+                        onBackground = mColors.onBackground,
+                        surface = mColors.surface,
+                        onSurface = mColors.onSurface,
+                        surfaceVariant = mColors.surfaceContainer,
+                        onSurfaceVariant = mColors.onSurfaceVariantSummary,
+                        outline = mColors.outline,
+                        error = mColors.error,
+                        onError = mColors.onError,
+                    )
+                } else {
+                    lightColorScheme(
+                        primary = mColors.primary,
+                        onPrimary = mColors.onPrimary,
+                        primaryContainer = mColors.primaryContainer,
+                        onPrimaryContainer = mColors.onPrimaryContainer,
+                        secondary = mColors.secondary,
+                        onSecondary = mColors.onSecondary,
+                        background = mColors.surface,
+                        onBackground = mColors.onBackground,
+                        surface = mColors.surface,
+                        onSurface = mColors.onSurface,
+                        surfaceVariant = mColors.surfaceContainer,
+                        onSurfaceVariant = mColors.onSurfaceVariantSummary,
+                        outline = mColors.outline,
+                        error = mColors.error,
+                        onError = mColors.onError,
+                    )
+                }
+            }
+            val tokens = remember(darkTheme, mColors) {
+                FidoStyleTokens(
+                    uiStyle = UiStyle.MIUIX,
+                    isDark = darkTheme,
+                    cardRadius = 18.dp,
+                    cardContainer = mColors.surfaceContainer,
+                    activeCardContainer = mColors.primaryContainer,
+                    cardBorder = Color.Transparent,
+                    accent = mColors.primary,
                 )
             }
-            val tokens = FidoStyleTokens(
-                uiStyle = UiStyle.MIUIX,
-                isDark = darkTheme,
-                cardRadius = 18.dp,
-                cardContainer = mColors.surfaceContainer,
-                activeCardContainer = mColors.primaryContainer,
-                cardBorder = Color.Transparent,
-                accent = mColors.primary,
-            )
             CompositionLocalProvider(LocalFidoStyle provides tokens) {
                 MaterialTheme(colorScheme = syncedMaterial, content = content)
             }
@@ -240,15 +253,17 @@ fun FidoTheme(
     } else {
         if (darkTheme) darkColorScheme() else lightColorScheme()
     }
-    val tokens = FidoStyleTokens(
-        uiStyle = UiStyle.MATERIAL,
-        isDark = darkTheme,
-        cardRadius = 16.dp,
-        cardContainer = colorScheme.surfaceVariant,
-        activeCardContainer = colorScheme.primaryContainer,
-        cardBorder = Color.Transparent,
-        accent = colorScheme.primary,
-    )
+    val tokens = remember(darkTheme, colorScheme) {
+        FidoStyleTokens(
+            uiStyle = UiStyle.MATERIAL,
+            isDark = darkTheme,
+            cardRadius = 16.dp,
+            cardContainer = colorScheme.surfaceVariant,
+            activeCardContainer = colorScheme.primaryContainer,
+            cardBorder = Color.Transparent,
+            accent = colorScheme.primary,
+        )
+    }
     CompositionLocalProvider(LocalFidoStyle provides tokens) {
         MaterialTheme(
             colorScheme = colorScheme,
