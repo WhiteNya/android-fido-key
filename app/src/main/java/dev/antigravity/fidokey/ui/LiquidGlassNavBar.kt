@@ -475,9 +475,9 @@ private fun LiquidGlassTabsBar(
                             shape = { pillShape },
                             effects = {
                                 val progress = dampedDragAnimation.pressProgress
+                                vibrancy()
+                                blur(8.dp.toPx())
                                 if (progress > 0.01f) {
-                                    vibrancy()
-                                    blur(8.dp.toPx())
                                     lens(22.dp.toPx() * progress, 22.dp.toPx() * progress)
                                 }
                             },
@@ -542,7 +542,7 @@ private fun LiquidGlassTabsBar(
                         onDrawSurface = {
                             val progress = dampedDragAnimation.pressProgress
                             drawRect(
-                                color = if (!isDark) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.10f),
+                                color = if (!isDark) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.12f),
                                 alpha = 1f - progress,
                             )
                             drawRect(Color.Black.copy(alpha = 0.03f * progress))
